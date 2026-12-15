@@ -1,0 +1,42 @@
+package onyx
+
+import (
+	"bytes"
+	"image"
+	"image/color"
+	"image/png"
+	"strings"
+	"testing"
+)
+
+func TestImageEncodesAndPlaces(t *testing.T) {
+	f := NewTestFrame(10, 3)
+	Image{RGBA: []byte{255, 0, 0, 255}, PixelWidth: 1, PixelHeight: 1, Label: "shot"}.Draw(f.Frame, f.Rect())
+	if f.Line(1) == "" || !strings.Contains(f.Text(), "shot") {
+		t.Fatalf("text = %q", f.Text())
+	}
+	if len(f.Buffer().images) != 1 || len(f.Buffer().images[0].png) < 8 {
+		t.Fatalf("placement = %+v", f.Buffer().images)
+	}
+	if got := f.Buffer().images[0].png[:8]; string(got) != "\x89PNG\r\n\x1a\n" {
+		t.Fatalf("png signature = %q", got)
+	}
+}
+
+func TestEncodePNGRoundTrip(t *testing.T) {
+	encoded := encodePNG(2, 1, []byte{255, 0, 0, 255, 0, 0, 255, 128})
+	img, err := png.Decode(bytes.NewReader(encoded))
+	if err != nil {
+		t.Fatal(err)
+	}
+	nrgba, ok := img.(*image.NRGBA)
+	if !ok {
+		t.Fatalf("image type %T", img)
+	}
+	if got := nrgba.NRGBAAt(0, 0); got != (color.NRGBA{R: 255, A: 255}) {
+		t.Fatalf("origin = %+v", got)
+	}
+	if got := nrgba.NRGBAAt(1, 0); got != (color.NRGBA{B: 255, A: 128}) {
+		t.Fatalf("second = %+v", got)
+	}
+}

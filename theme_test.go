@@ -1,0 +1,48 @@
+package onyx
+
+import "testing"
+
+func TestDefaultThemeResolves(t *testing.T) {
+	th := DefaultTheme()
+	if !th.Title.FG.isAdaptive() || !th.Selection.BG.isAdaptive() || !th.Background.isAdaptive() {
+		t.Errorf("default theme does not carry adaptive colors: %+v", th)
+	}
+	dark := th.resolve(ColorSchemeDark)
+	if dark.Title.FG != Hex("#58a6ff") || !dark.Title.Bold {
+		t.Errorf("dark Title = %+v", dark.Title)
+	}
+	if dark.Text.FG != Hex("#e0e0e0") || dark.Muted.FG != Hex("#8b949e") {
+		t.Errorf("dark text/muted = %+v %+v", dark.Text, dark.Muted)
+	}
+	if dark.Selection.BG != Hex("#1f4b7a") {
+		t.Errorf("dark Selection = %+v", dark.Selection)
+	}
+	if dark.Background != Hex("#0d1117") {
+		t.Errorf("dark Background = %v", dark.Background)
+	}
+	light := th.resolve(ColorSchemeLight)
+	if light.Title.FG != Hex("#0066cc") || light.Text.FG != Hex("#1a1a2e") {
+		t.Errorf("light theme = %+v", light)
+	}
+	if light.Background != Hex("#ffffff") {
+		t.Errorf("light Background = %v", light.Background)
+	}
+}
+
+func TestThemeCustomization(t *testing.T) {
+	th := DefaultTheme()
+	th.Accent = Style{FG: Hex("#00e5a0"), Bold: true}
+	th.Background = Hex("#111111")
+	th = th.resolve(ColorSchemeDark)
+	if th.Accent.FG != Hex("#00e5a0") || !th.Accent.Bold {
+		t.Errorf("custom Accent = %+v", th.Accent)
+	}
+	if th.Background != Hex("#111111") {
+		t.Errorf("custom Background = %v", th.Background)
+	}
+	f := NewTestFrame(10, 1)
+	f.SetTheme(th)
+	if got := f.Theme().Accent.FG; got != Hex("#00e5a0") {
+		t.Errorf("frame theme Accent = %v", got)
+	}
+}

@@ -1,0 +1,410 @@
+# onyx
+
+> An idiomatic, immediate-mode TUI framework for Go with a zero-dependency pure-Go standard-library terminal backend.
+
+Single Go module and single public package:
+
+```go
+import "github.com/tahadx/onyx"
+```
+
+Everything lives in package `onyx`; only `internal/terminal` and
+`internal/diff` are internal subpackages. Requires Go 1.24 or newer.
+
+## Core API
+
+```go
+type Widget interface {
+	Draw(f *onyx.Frame, area onyx.Rect)
+}
+type DrawFunc func(f *onyx.Frame)
+
+onyx.Run(app.Draw, opts...)                  // terminal loop; restores on every exit
+p := onyx.NewProgram(app.Draw, opts...)      // handle for background work and Quit
+p.Post(func() { ... })                       // runs on the draw goroutine, then redraws
+p.Redraw()                                   // wake the loop
+p.Quit()                                     // stop cleanly from any goroutine
+err := p.Run()
+err = p.RunContext(ctx)                      // cancelable run; returns ctx.Err() on cancel
+onyx.WithTheme(theme)                        // application theme
+onyx.WithFPS(fps)                            // cap requested frames/sec; 0 = immediate, still event-driven
+onyx.WithInline()                            // main screen; default is the alternate screen
+onyx.WithColorScheme(scheme)                 // override light/dark detection
+onyx.WithMouse(mode)                         // MouseClick (default), MouseAll, or MouseOff
+onyx.WithIO(in, out)                         // terminal files instead of os.Stdin/os.Stdout
+p.Exit()                                     // ExitQuit, ExitInterrupt, or ExitSignal after a nil Run
+```
+
+Frame methods:
+
+```go
+f.Show(root)         // draw root into the full screen; paints overlays before returning
+f.Rect()             // full-screen Rect (for custom drawing/Dialog placement)
+f.Theme()            // active Theme
+f.Buffer()           // low-level cell drawing escape hatch (grapheme aware)
+f.Keys()             // unconsumed keys: 'q', ' ' or Key constants
+f.ConsumeKey(k)      // widgets mark handled keys
+f.Pastes()           // unconsumed bracketed paste text, never split into keys
+f.ConsumePastes()    // mark pastes handled and return their text in order
+f.Mouse()            // Mouse{X, Y, Known, Moved, Clicked, Released, Down, Button, Wheel, WheelX, Mods}
+f.ConsumeMouse()     // claim pointer edges/wheel for the current widget
+f.Copy(text)         // system clipboard via OSC 52
+f.Focus(w, area)     // register focusable rect, reports focus for this frame
+f.SetCursor(x, y)    // show terminal cursor this frame
+f.Time()             // frame clock
+f.Redraw()           // request an immediate extra frame
+f.RedrawIn(d)        // request a frame after d (honors WithFPS)
+f.Quit()             // stop the loop cleanly
+f.Painting()         // true only on the extra paint pass (no input)
+f.SetFocus(w)        // focus w before Show; nil clears focus for this draw
+f.Suspend(fn)        // restore the terminal, run fn, resume, and redraw
+f.Overlay(owner, area, paint) // non-modal layer drawn after the tree
+f.Modal(owner, area, paint)   // modal layer: blocks input/focus below, traps Tab
+```
+
+## Widgets and events
+
+Interactive widgets are fields on your app (same pointer each frame); display
+widgets are plain values. Read results after `f.Show` inside `Draw`; methods
+reset on the next `Draw`. A frame that had input runs `Draw` twice before it
+is presented. `Painting` is true only on the extra pass, which has no input,
+so state changes made after `Show` are in that frame. A modal opening or
+closing focus also triggers a paint pass. Put side effects where `Painting`
+is false. `f.Redraw()` is for timers.
+
+Every interactive widget has `Focused()`, a `Disabled bool` field, and the
+query methods for its state: `Changed` when user input moves a value or
+selection, `Activated` for the primary action, `Submitted` for text commit.
+Setters (`SetSelected`, `SetText`, `SetChecked`) never report `Changed`.
+
+```go
+if a.input.Submitted() { a.add(a.input.Text()); a.input.Clear() }
+if a.input.Changed()   { validate(a.input.Text()) }
+if a.list.Activated()  { a.open(a.list.Selected()) }
+if a.list.Changed()    { preview(a.list.Selected()) }
+if a.button.Activated() { ... }
+if a.checkbox.Changed() { ... }
+if a.editor.Changed()  { a.save(a.editor.Text()) }
+if a.tabs.Changed()    { a.reload(a.tabs.Selected()) }
+if a.tree.Activated()  { a.open(a.tree.SelectedID()) }
+if a.tree.Changed()    { ... }
+```
+
+- `Input`: `Placeholder`, `Mask`, `Disabled`, `Style`; `Text`, `SetText`,
+  `Clear`, `Submitted`, `Changed`, `Focused`. Single-line, grapheme-aware
+  editing and paste; word keys, undo/redo; pasted newlines/tabs become spaces.
+  A focused input paints a `Theme.Selection` background and shows the cursor.
+- `TextArea`: `Placeholder`, `TabWidth`, `Wrap`, `Disabled`, `Style`; `Text`,
+  `SetText`, `Clear`, `Changed`, `Focused`, `SelectedText`. Multi-line editor;
+  fills its area; soft wrap or horizontal scroll; arrows/Home/End/PageUp/PageDown,
+  word keys, click and drag selection, Shift+arrows selection, undo/redo
+  (`Ctrl+Z`/`Ctrl+Y`), copy (`Ctrl+Insert`/`Ctrl+Shift+C`), cut (`Ctrl+X`/
+  `Shift+Delete`), click-to-place caret, grapheme-aware editing and paste.
+  Paste is one undo step.
+- `Button`: `Label`, `Disabled`, `Style`; `Activated`, `Focused`
+- `Checkbox`: `Label`, `Disabled`, `Style`; `Checked`, `SetChecked`, `Changed`, `Focused`
+- `List`: `Items []ListItem`, `Disabled`, `Style`; `Selected`, `SetSelected`,
+  `Changed`, `Activated`, `Focused`; `ListItem{ID, Text, Style}`
+- `Tabs`: `Labels`, `Disabled`, `Style`; `Selected`, `SetSelected`, `Changed`,
+  `Activated`, `Focused`. Left/right/Home/End navigate; click selects.
+- `Tree`: `Nodes []TreeNode`, `Indent`, `Disabled`, `Style`; `Selected`,
+  `SelectedID`, `SelectedText`, `SelectedNode`, `Changed`, `Activated`,
+  `Focused`, `Expand`, `Collapse`, `Toggle`; `TreeNode{ID, Text, Style, Children}`.
+  Hierarchical navigation with expand/collapse, click, wheel, selection IDs.
+- `Scroll`: `Child Widget`, `Disabled bool`; `Offset`, `SetOffset`,
+  `ContentHeight`, `VisibleHeight`, `MaxOffset`. Clips a naturally sized child
+  to a vertical viewport, clamps the offset, scrolls with the wheel while
+  hovered, and reveals a newly focused descendant. Metrics support scrollbars.
+- `Text`: `Text`, `Spans []Span`, `Wrap`, `Align`, `Style`; `Span{Text, Style}` renders inline styled runs that wrap and align together
+- `Block`: `Title`, `Border`, `Padding`, `BorderStyle`, `TitleAlign`, `Child`, `Style`; border styles `BorderSingle`, `BorderRounded`, `BorderDouble`, `BorderHeavy`, `BorderASCII`
+- `Column`/`Row`: `Gap`, `Children []Widget`
+- `Width(n, w)`, `Height(n, w)`: fix a widget's size
+- `MaxWidth(n, w)`, `MaxHeight(n, w)`: cap a widget's size without growing a child that fits
+- `PercentWidth(n, w)`, `PercentHeight(n, w)`: n percent of that axis, clamped to 0..100
+- `MinWidth(n, w)`, `MinHeight(n, w)`: floor. A filling child still shares leftover space
+- `Center(w)`: center a widget; filling widgets use the whole area
+- `Weight(n, w)`: proportional share of leftover main-axis space in a Row or Column
+- `Space{}`: flexible spacer that expands across leftover width in a Row or height in a Column
+- `Progress{Value, Max, Style, TrackStyle}`, `Spinner{Tick, Style}`
+- `Table`: pointer. `Headers`, `Rows`, `Widths`, `Align`, `Footer`,
+  `FooterStyle`, `Style`, `HeaderStyle`, `Disabled`; `Selected`, `SetSelected`,
+  `Changed`, `Activated`, `Focused`. Up/Down, j/k, Home/End, PageUp/PageDown,
+  wheel, click. Enter, Space, or a second click on the selected row activates
+  it. The app assigns rows each frame and keeps the same pointer.
+- `Menu`: pointer. `Items []MenuItem`, `Horizontal`, `Disabled`, `Style`;
+  `Selected`, `SetSelected`, `Changed`, `Activated`, `Focused`.
+  `MenuItem{Label, Disabled}`. Vertical arrows, or Left/Right when horizontal.
+  Disabled items are skipped.
+- `Radio`: pointer. `Options`, `Disabled`, `Style`; `Selected`, `SetSelected`,
+  `Changed`, `Focused`. Up/Down, j/k, Home/End, click.
+- `Dropdown`: pointer. `Options`, `Disabled`, `Style`; `Selected`,
+  `SetSelected`, `Open`, `Changed`, `Focused`. Layout height stays one row.
+  Enter, Space, or a header click opens an overlay list (flips upward at the
+  screen edge). Escape or an outside click closes it.
+- `Form`: pointer. `Fields []FormField`, `Disabled`, `Style`; `Submitted`,
+  `Changed`, `Focused`. Renders every field together as a normal form;
+  controls are focusable and Tab/Shift+Tab move between them.
+  `FormField{Label, Note, Value, Options, Confirm, Mask, Disabled, Error}`.
+  Text, choice (`Options`), or yes/no (`Confirm`); a non-empty `Options` wins
+  and `Confirm` is ignored. Enter in a focused text input reports `Submitted`
+  when no field has a non-empty `Error`. `Changed` reports edits to any field.
+  Non-empty `Error` paints under the field in the danger style and blocks
+  `Submitted`. Writing `Value` from the app reloads the control; `Mask` hides
+  text; `Disabled` renders a field read-only. The active field's label uses
+  the accent style. Add a normal `Button` for submit.
+- `FilePicker`: pointer. `Dir` (empty is `.`), `ShowHidden`, `Disabled`,
+  `Style`; `Path`, `Changed`, `Activated` (files only), `Focused`. Enter opens
+  a directory or activates a file. Backspace or Left goes to the parent.
+- `Markdown{Text, Style}`: value. Headings, emphasis, code, links, lists,
+  quotes, breaks, tables. Natural height, grows in width, so `Scroll` can
+  move it. `MarkdownText(src)` is the CLI string form for stdout.
+  `MarkdownTextTo(w, src)` follows `w`. Links are OSC 8 when that writer
+  has color.
+- `Chart{Series []Series, Min, Max, Style, XLabels, YAxis}`: braille lines.
+  `Series{Values, Style}`. `Min` and `Max` both zero means the range comes
+  from the data. `YAxis` draws muted high and low labels. `XLabels` draws a
+  muted row under the plot.
+- `BarChart{Labels, Values, Max, Horizontal, Style}`: block bars. `Max` zero
+  uses the largest value. Horizontal bars are rows; vertical bars grow up.
+- `Canvas{Points []CanvasPoint, Lines []CanvasLine, Style}`: braille plot.
+  Coordinates are 0..1 with Y up. Not a pixel framebuffer.
+  `CanvasPoint{X, Y, Style}`, `CanvasLine{X0, Y0, X1, Y1, Style}`.
+- `Image{PNG, RGBA, PixelWidth, PixelHeight, Label, Style}`: Kitty graphics
+  placement from PNG bytes, or from RGBA encoded as PNG. Label (default
+  `image`) is always drawn for terminals that ignore the protocol.
+- `Sparkline{Values, Min, Max, Style}`: compact block-glyph graph
+- `Dialog{Title, Body, BorderStyle, TitleAlign, Style}`: visual modal box
+  (pair with `Frame.Modal` for behavior).
+
+Display widgets are values; zero values work. `Disabled: true` disables
+interactive widgets. Focus is pointer identity; Tab/Shift+Tab cycle focus and
+a left click focuses the topmost visible widget under the pointer. Focus clips
+to the visible viewport. `SetFocus` moves it. A non-comparable widget panics.
+
+## Overlays and modal layers
+
+`f.Overlay(owner, area, paint)` is a non-modal popup painted after the tree,
+above parent clips, and clamped to the screen. Pointer input inside its visible
+area routes only to that layer: a click focuses the topmost focusable widget
+inside it, or `owner` when there is none; widgets underneath do not see the
+click.
+
+`f.Modal(owner, area, paint)` is the modal version. `owner` must be a
+comparable pointer that stays the same while open. Widgets below receive no
+keys or pointer input, cannot take focus, and Tab cycles only inside the modal
+and layers above it. When the modal stops being drawn, focus returns to the
+widget that had it before. Register layers from `Draw`; they paint before
+`Show` returns, so widgets inside process input before application handlers
+after `Show`.
+
+## Layout
+
+Natural sizes, no math: text/input/buttons/checkbox/progress are content-sized;
+lists, tables, text areas, and scroll regions fill leftover space. Column
+stacks vertically, Row horizontally; both stretch cross-axis children. Wrap
+with `Width`/`Height` when needed.
+
+Custom widgets with a natural size implement the exported sizing contract:
+
+```go
+type Size struct {
+	Width, Height         int
+	GrowWidth, GrowHeight bool
+}
+type Measurer interface {
+	Measure(maxW, maxH int) Size
+}
+```
+
+Widgets that do not implement `Measurer` fill the space they are given.
+`Width`, `Height`, `MaxWidth`, `MaxHeight`, `PercentWidth`, `PercentHeight`,
+`MinWidth`, `MinHeight`, `Weight`, `Center`, and `Space` refine any widget.
+
+```go
+f.Show(onyx.Block{
+	Title:   " notes ",
+	Border:  onyx.BorderAll,
+	Padding: 1,
+	Child: onyx.Column{
+		Gap: 1,
+		Children: []onyx.Widget{
+			onyx.Text{Text: "editor"},
+			&a.editor,
+			&a.input,
+		},
+	},
+})
+```
+
+Borders: `BorderAll`, `BorderTop`, `BorderBottom`, `BorderLeft`, `BorderRight`,
+or OR-ed combinations. `Rect` remains for custom widgets and Dialog geometry.
+
+## Styling and themes
+
+`Style` is a plain struct (no chain methods):
+
+```go
+type Style struct {
+	FG, BG Color
+	Bold, Dim, Italic, Underline, Reverse, Blink, Strike bool
+}
+```
+
+A widget's zero `Style` resolves through the frame theme; explicit `Style`
+merges over the widget default. Selected and focused styles are bold so focus
+and selection stay visible in monochrome terminals; focused `Input` fields
+paint a `Theme.Selection` background and active `Form` labels use the accent
+style. Under `NO_COLOR` the TUI drops color but keeps text attributes (bold,
+underline, reverse, ...). `TERM=dumb` emits no SGR. Colors are plain
+comparable values:
+`Hex("#rrggbb")`, `RGB(r, g, b)`, `Indexed(n)`, `ColorReset`, and
+`LightDark(light, dark)` (adaptive, resolves per light/dark terminal scheme).
+
+```go
+theme := onyx.DefaultTheme()
+theme.Title = onyx.Style{FG: onyx.Hex("#00e5a0"), Bold: true}
+theme.Accent = onyx.Style{FG: onyx.LightDark(onyx.Hex("#0066cc"), onyx.Hex("#58a6ff"))}
+theme.Background = onyx.LightDark(onyx.Hex("#ffffff"), onyx.Hex("#0d1117"))
+onyx.Run(app.Draw, onyx.WithTheme(theme))
+
+// Inside Draw: th := f.Theme()
+// Slots: Title Text Muted Accent Success Warning Danger Border Selection
+//        Background (Color)
+```
+
+`DefaultTheme()` adapts to light/dark terminals. For plain CLI output:
+`style.Render(text)` and `style.Sprintf(...)` follow stdout.
+`RenderTo`, `SprintfTo`, `LinkTo`, `MarkdownTextTo`, and `ColorEnabled`
+follow the writer. Nil means stdout. An `*os.File` is colored when it is a
+terminal. Any other writer is plain. `NO_COLOR`, `TERM=dumb`, and
+`CLICOLOR=0` disable color. `FORCE_COLOR` or `CLICOLOR_FORCE` (not `0`)
+forces color, including for non-file writers. `NO_COLOR` wins.
+
+String layout, visible width ignoring ANSI: `JoinHorizontal(gap, blocks...)`,
+`JoinVertical(gap, blocks...)`, `Pad(text, n)`, `SetWidth(text, width, align)`,
+`Place(width, height, hAlign, vAlign, text)`, `Enclose(text, title, border)`.
+`AlignTop` and `AlignBottom` are the vertical positions for `Place`. A cut
+styled line is reset. `Link(url, text)` is an OSC 8 hyperlink, omitted when
+color is off or the url contains ESC, BEL, or a newline.
+
+Terminal frames flush inside synchronized output (DEC 2026). Images use the
+Kitty graphics protocol: transmit a PNG once per id, place it, delete ids that
+leave the frame, and delete them again on shutdown.
+
+Experimental: `onyx.Version` is `0.1.0`. The exported API may break before
+1.0.0. Requires Go 1.24 or newer.
+
+## Keys, paste, and mouse
+
+```go
+for _, k := range f.Keys() {
+	switch k {
+	case 'q', onyx.KeyEscape:
+		f.Quit()
+	case onyx.KeyDown:
+		// ...
+	case onyx.Ctrl('a'), onyx.Alt('x'):
+		// ...
+	}
+}
+```
+
+Printable keys are unmodified runes; named keys are `Key` constants
+(`KeyEnter`, `KeyTab`, `KeyDown`, ...). Modifiers are first class:
+`ModShift`, `ModCtrl`, `ModAlt`, `Ctrl(k)`, `Alt(k)`, `Shift(k)`,
+`k.WithMod(m)`, `k.Mods()`, `k.Rune()` (base rune, even modified),
+`k.IsRune()` (unmodified printable rune), and `k.String()` (for example
+`"ctrl+c"`, `"alt+x"`, `"shift+tab"`). `KeyCtrlA`...`KeyCtrlZ`, `KeyBacktab`,
+and modifier-arrow constants remain aliases. Widgets consume only keys they
+use; handle application keys after `f.Show` to see the rest. Ctrl+C always
+quits; SIGINT, SIGTERM, and SIGHUP restore the terminal and exit cleanly;
+SIGTSTP restores the terminal and stops the process, SIGCONT resumes and
+redraws (Ctrl+Z remains a key, used by TextArea for undo).
+
+Bracketed paste is collected and delivered through `f.Pastes()` /
+`f.ConsumePastes()`, never as key presses. Focused `Input`/`TextArea` consume
+paste (`Input` maps newlines/tabs to spaces; `TextArea` inserts atomically as
+one undo step). Other widgets and application handlers see unconsumed paste
+text via `Pastes` after `Show`. The backend negotiates kitty keyboard protocol
+and xterm modifyOtherKeys for reliable modified keys.
+
+Mouse snapshot is `f.Mouse()`: `X`, `Y`, `Known`, `Moved`, `Clicked`,
+`Released`, `Down`, `Button` (`ButtonLeft`, `ButtonRight`, `ButtonMiddle`),
+`Wheel`, `WheelX`, `Mods`. `Clicked` is true only on the press edge; `Down`
+stays true while held for drags; `Moved` marks motion; `Mods` carries
+Shift/Ctrl/Alt. Built-in widgets activate on left clicks and call
+`ConsumeMouse` so handled edges do not reach later widgets or app handlers.
+Custom widgets call `f.ConsumeMouse()` when handling pointer input; pointer
+edges/wheel inside overlays are routed only to that layer. `WithMouse` chooses
+`MouseClick` (clicks, wheel, drags; default), `MouseAll` (idle motion too), or
+`MouseOff` (native selection).
+
+## Background work and testing
+
+```go
+p := onyx.NewProgram(app.Draw)
+go p.Post(func() { app.add(msg) }) // runs on the draw goroutine
+go p.Quit()                        // clean shutdown from any goroutine
+err := p.Run()
+```
+
+`WithFPS(n)` throttles requested frames; idle programs still draw nothing.
+`RedrawIn` schedules frames in both modes. `f.Suspend(fn)` restores the
+terminal, runs fn, resumes, and redraws; an error from fn is returned by Run.
+
+```go
+f := onyx.NewTestFrame(80, 24)
+f.Type("hello")
+f.Press(onyx.KeyEnter, onyx.Ctrl('a'), onyx.Alt('x'))
+f.Paste("pasted\ntext")
+f.Click(2, 1)
+f.ClickMods(2, 1, onyx.ButtonLeft, onyx.ModShift)
+f.ClickButton(2, 1, onyx.ButtonRight)
+f.MouseDown(1, 0)
+f.MouseMove(4, 0)
+f.MouseUp(4, 0)
+f.Wheel(1)
+f.WheelX(-1)
+f.Resize(100, 30)
+f.Advance(time.Second)
+f.Draw(app.Draw)
+f.AssertText(t, "hello")
+f.AssertFrame(t, "exact frame")
+```
+
+`TestFrame.Draw` runs the same two-pass pipeline as the live loop (input pass,
+then a paint pass with `Painting` set, plus a paint pass when a modal opens or
+closes focus), so query results are valid inside the draw callback just as in
+a real app. `Err` is the error from `Suspend`. `SetTheme`, `SetColorScheme`,
+`Line`, `Text`, `Cursor`, `Copied`, `AssertText`, `AssertFrame` are available;
+assertions accept `onyx.TestingT`.
+
+## Docs
+
+- [README.md](README.md) — guide and examples
+- [AGENTS.md](AGENTS.md) — contributor rules and contracts
+- `examples/` — counter, dialog, editor, files, form, concurrency, cli, markdown
+
+## Rules for changes
+
+- One module; no public subpackages, sub-module `go.mod`, `go.work`, or local
+  `replace`s.
+- One widget contract: `Draw(f *Frame, area Rect)` with no return value;
+  natural size via `Measurer`, focus via `Focus`, custom pointer consumption
+  via `ConsumeMouse`.
+- One key API: `f.Keys()` + `switch` + `f.ConsumeKey(k)`; paste via
+  `Pastes`/`ConsumePastes`.
+- One mouse API: `f.Mouse()` snapshot + `ConsumeMouse`.
+- One layout model: `Column`/`Row`/`Block` with natural sizes + `Width`/`Height`/`MaxWidth`/`MaxHeight`/`PercentWidth`/`PercentHeight`/`MinWidth`/`MinHeight`/`Weight`/`Center`/`Space`.
+- One theme source: the frame; `Theme` slots and plain `Style` structs, no
+  style chains or global state.
+- Events are query methods read after `f.Show`; no callbacks or event structs.
+  Uniform queries: `Focused`, `Changed`, `Activated`, `Submitted`.
+- Apps own data (`List.Items`, `TextArea.Text()`); widgets own only interaction state.
+- Layers: `Overlay` (non-modal) and `Modal` (blocks input/focus below, traps
+  Tab, restores focus) paint above the tree and route pointer input by layer.
+- Keep scope focused: no pixel framebuffer, animation engine, icons, a second
+  markup language, or a command/flag framework. `Markdown` is the one markup
+  widget. `Canvas` is a braille plot. String helpers (`JoinHorizontal`,
+  `Place`, `Enclose`, `MarkdownText`, …) are allowed.
+- Docs and examples must match the real API and compile.
