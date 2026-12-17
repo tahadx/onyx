@@ -134,10 +134,10 @@ type Program struct {
 	reason   ExitReason
 }
 
-// NewProgram creates a Program for draw. Call Run to start it.
-func NewProgram(draw DrawFunc, opts ...Option) *Program {
+// NewProgram creates a Program for app. Call Run to start it.
+func NewProgram(app App, opts ...Option) *Program {
 	return &Program{
-		draw:  draw,
+		draw:  app.Draw,
 		opts:  opts,
 		posts: make(chan func(), 32),
 		wake:  make(chan struct{}, 1),
@@ -146,10 +146,10 @@ func NewProgram(draw DrawFunc, opts ...Option) *Program {
 	}
 }
 
-// Run creates a terminal and calls draw once per frame until the app calls
+// Run creates a terminal and calls app.Draw once per frame until the app calls
 // Frame.Quit or presses Ctrl+C. The terminal is restored on every exit path.
-func Run(draw DrawFunc, opts ...Option) error {
-	return NewProgram(draw, opts...).Run()
+func Run(app App, opts ...Option) error {
+	return NewProgram(app, opts...).Run()
 }
 
 // Run starts the program with a background context. It owns the terminal

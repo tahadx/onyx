@@ -20,9 +20,9 @@ func TestProgramPostAndRedraw(t *testing.T) {
 
 	var value int
 	rendered := make(chan int, 4)
-	p := NewProgram(func(f *Frame) {
+	p := NewProgram(DrawFunc(func(f *Frame) {
 		rendered <- value
-	})
+	}))
 	runErr := make(chan error, 1)
 	go func() { runErr <- p.Run() }()
 
@@ -71,12 +71,12 @@ func TestProgramQuit(t *testing.T) {
 	defer func() { newScreen = old }()
 
 	rendered := make(chan struct{}, 1)
-	p := NewProgram(func(f *Frame) {
+	p := NewProgram(DrawFunc(func(f *Frame) {
 		select {
 		case rendered <- struct{}{}:
 		default:
 		}
-	})
+	}))
 	runErr := make(chan error, 1)
 	go func() { runErr <- p.Run() }()
 	select {
@@ -106,9 +106,9 @@ func TestProgramRunContextCancel(t *testing.T) {
 	defer func() { newScreen = old }()
 
 	ctx, cancel := context.WithCancel(context.Background())
-	p := NewProgram(func(f *Frame) {
+	p := NewProgram(DrawFunc(func(f *Frame) {
 		f.Copy("clip")
-	})
+	}))
 	runErr := make(chan error, 1)
 	go func() { runErr <- p.RunContext(ctx) }()
 	time.Sleep(20 * time.Millisecond)
@@ -139,7 +139,7 @@ func TestProgramFPSThrottlesInsteadOfSpinning(t *testing.T) {
 	timerFrame := make(chan struct{}, 1)
 	var once sync.Once
 	first := make(chan struct{})
-	p := NewProgram(func(f *Frame) {
+	p := NewProgram(DrawFunc(func(f *Frame) {
 		n := draws.Add(1)
 		if n == 1 {
 			close(first)
@@ -147,7 +147,7 @@ func TestProgramFPSThrottlesInsteadOfSpinning(t *testing.T) {
 			return
 		}
 		once.Do(func() { timerFrame <- struct{}{} })
-	}, WithFPS(30))
+	}), WithFPS(30))
 	runErr := make(chan error, 1)
 	go func() { runErr <- p.Run() }()
 	select {

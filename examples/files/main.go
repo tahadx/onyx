@@ -39,7 +39,7 @@ func (a *app) Draw(f *onyx.Frame) {
 func main() {
 	a := &app{}
 	a.pick.Dir = "."
-	if err := onyx.Run(a.Draw); err != nil {
+	if err := onyx.Run(a); err != nil {
 		log.Fatal(err)
 	}
 }

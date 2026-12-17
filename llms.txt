@@ -17,10 +17,13 @@ Everything lives in package `onyx`; only `internal/terminal` and
 type Widget interface {
 	Draw(f *onyx.Frame, area onyx.Rect)
 }
-type DrawFunc func(f *onyx.Frame)
+type App interface {
+	Draw(f *onyx.Frame)
+}
+type DrawFunc func(f *onyx.Frame)        // implements App
 
-onyx.Run(app.Draw, opts...)                  // terminal loop; restores on every exit
-p := onyx.NewProgram(app.Draw, opts...)      // handle for background work and Quit
+onyx.Run(app, opts...)                       // terminal loop; restores on every exit
+p := onyx.NewProgram(app, opts...)           // handle for background work and Quit
 p.Post(func() { ... })                       // runs on the draw goroutine, then redraws
 p.Redraw()                                   // wake the loop
 p.Quit()                                     // stop cleanly from any goroutine
@@ -34,6 +37,9 @@ onyx.WithMouse(mode)                         // MouseClick (default), MouseAll, 
 onyx.WithIO(in, out)                         // terminal files instead of os.Stdin/os.Stdout
 p.Exit()                                     // ExitQuit, ExitInterrupt, or ExitSignal after a nil Run
 ```
+
+Pass an app value (`&counter{}`) or a function wrapped in `onyx.DrawFunc` to
+`Run` or `NewProgram`.
 
 Frame methods:
 
@@ -265,7 +271,7 @@ theme := onyx.DefaultTheme()
 theme.Title = onyx.Style{FG: onyx.Hex("#00e5a0"), Bold: true}
 theme.Accent = onyx.Style{FG: onyx.LightDark(onyx.Hex("#0066cc"), onyx.Hex("#58a6ff"))}
 theme.Background = onyx.LightDark(onyx.Hex("#ffffff"), onyx.Hex("#0d1117"))
-onyx.Run(app.Draw, onyx.WithTheme(theme))
+onyx.Run(app, onyx.WithTheme(theme))
 
 // Inside Draw: th := f.Theme()
 // Slots: Title Text Muted Accent Success Warning Danger Border Selection
@@ -342,7 +348,7 @@ edges/wheel inside overlays are routed only to that layer. `WithMouse` chooses
 ## Background work and testing
 
 ```go
-p := onyx.NewProgram(app.Draw)
+p := onyx.NewProgram(app)
 go p.Post(func() { app.add(msg) }) // runs on the draw goroutine
 go p.Quit()                        // clean shutdown from any goroutine
 err := p.Run()

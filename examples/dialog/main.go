@@ -77,7 +77,7 @@ func main() {
 		"weekly review notes",
 		"coffee: tomorrow?",
 	}}
-	if err := onyx.Run(d.Draw); err != nil {
+	if err := onyx.Run(d); err != nil {
 		log.Fatal(err)
 	}
 }

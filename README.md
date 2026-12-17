@@ -55,7 +55,7 @@ func (c *counter) Draw(f *onyx.Frame) {
 }
 
 func main() {
-	if err := onyx.Run((&counter{}).Draw); err != nil {
+	if err := onyx.Run(&counter{}); err != nil {
 		log.Fatal(err)
 	}
 }
@@ -67,9 +67,12 @@ click activates a button, and `q` quits.
 ## How it works
 
 - **State lives in your struct.** Interactive widgets are fields; keep the same
-  pointer and pass it every frame. Display widgets are plain values.
-- **One draw callback owns each frame.** Read input, update state, and call
-  `f.Draw` once with a widget tree. There are no callbacks or event structs.
+  pointer and pass it every frame. Display widgets are plain values. Pass the
+  app to `onyx.Run(&counter{})`; an app implements `Draw(f *onyx.Frame)`.
+  `onyx.DrawFunc` adapts a plain function when there is no app struct.
+- **One draw method owns each frame.** Read input, update state, and call
+  `f.Draw` once with a widget tree. There are no widget callbacks or event
+  structs.
 - **Results are queried after `f.Draw`.** `Activated`, `Changed`, `Submitted`,
   and `Focused` report this frame and reset on the next `Draw`. Setters never
   report `Changed`.
@@ -133,7 +136,7 @@ through the frame theme.
 theme := onyx.DefaultTheme()
 theme.Accent = onyx.Style{FG: onyx.Hex("#00e5a0"), Bold: true}
 theme.Background = onyx.LightDark(onyx.Hex("#ffffff"), onyx.Hex("#0d1117"))
-onyx.Run(app.Draw, onyx.WithTheme(theme))
+onyx.Run(app, onyx.WithTheme(theme))
 ```
 
 Colors are plain values: `Hex`, `RGB`, `Indexed`, `ColorReset`, and adaptive
@@ -166,7 +169,7 @@ CLI strings. See `examples/cli`.
 ## Background work and testing
 
 ```go
-p := onyx.NewProgram(app.Draw)
+p := onyx.NewProgram(app)
 go p.Post(func() { app.add(msg) }) // runs on the draw goroutine, then redraws
 err := p.Run()
 ```

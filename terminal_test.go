@@ -82,7 +82,7 @@ func TestRunWithFakeScreen(t *testing.T) {
 	var keys []Key
 	theme := DefaultTheme()
 	theme.Accent = Style{FG: Hex("#00ff00")}
-	err := Run(func(f *Frame) {
+	err := Run(DrawFunc(func(f *Frame) {
 		frames++
 		keys = append(keys, f.Keys()...)
 		if f.Theme().Accent.FG != Hex("#00ff00") {
@@ -92,7 +92,7 @@ func TestRunWithFakeScreen(t *testing.T) {
 		if len(keys) > 0 {
 			f.Quit()
 		}
-	}, WithTheme(theme), WithFPS(60), WithColorScheme(ColorSchemeLight))
+	}), WithTheme(theme), WithFPS(60), WithColorScheme(ColorSchemeLight))
 	if err != nil {
 		t.Fatalf("Run = %v", err)
 	}
@@ -111,7 +111,7 @@ func TestRunPaintsStateChangedAfterDraw(t *testing.T) {
 	defer func() { newScreen = old }()
 
 	label := ""
-	err := Run(func(f *Frame) {
+	err := Run(DrawFunc(func(f *Frame) {
 		f.Draw(Text{Text: label})
 		if len(f.Keys()) > 0 {
 			label = "updated"
@@ -119,12 +119,44 @@ func TestRunPaintsStateChangedAfterDraw(t *testing.T) {
 		if label != "" && len(f.Keys()) == 0 {
 			f.Quit()
 		}
-	})
+	}))
 	if err != nil {
 		t.Fatalf("Run = %v", err)
 	}
 	if got := screen.content[[2]int{0, 0}]; got != "u" {
 		t.Fatalf("painted first cell = %q, want 'u' from paint pass", got)
+	}
+}
+
+type testApp struct {
+	frames int
+	quit   bool
+}
+
+func (a *testApp) Draw(f *Frame) {
+	a.frames++
+	Text{Text: "hi"}.Draw(f, f.Rect())
+	if len(f.Keys()) > 0 {
+		a.quit = true
+		f.Quit()
+	}
+}
+
+func TestRunDrawsApp(t *testing.T) {
+	screen := newFakeScreen(terminal.Event{Kind: terminal.KindKey, Key: terminal.Key('x')})
+	old := newScreen
+	newScreen = func(bool, *os.File, *os.File, MouseMode) (screenBackend, error) { return screen, nil }
+	defer func() { newScreen = old }()
+
+	app := &testApp{}
+	if err := Run(app); err != nil {
+		t.Fatalf("Run = %v", err)
+	}
+	if app.frames < 1 || !app.quit {
+		t.Fatalf("frames=%d quit=%v", app.frames, app.quit)
+	}
+	if got := screen.content[[2]int{0, 0}]; got != "h" {
+		t.Fatalf("first cell = %q, want 'h'", got)
 	}
 }
 
@@ -136,7 +168,7 @@ func TestRunPasteArrivesAsPaste(t *testing.T) {
 
 	var pastes []string
 	var keys []Key
-	err := Run(func(f *Frame) {
+	err := Run(DrawFunc(func(f *Frame) {
 		if keys := f.Keys(); len(keys) > 0 {
 			f.Quit()
 		}
@@ -149,7 +181,7 @@ func TestRunPasteArrivesAsPaste(t *testing.T) {
 			}
 			f.Quit()
 		}
-	})
+	}))
 	if err != nil {
 		t.Fatalf("Run = %v", err)
 	}
@@ -172,7 +204,7 @@ func TestRunRestoresTerminalOnPanic(t *testing.T) {
 			t.Fatal("terminal was not restored before re-panic")
 		}
 	}()
-	_ = Run(func(f *Frame) { panic("boom") })
+	_ = Run(DrawFunc(func(f *Frame) { panic("boom") }))
 }
 
 func TestTerminalKeyConstantsMatchPublic(t *testing.T) {
@@ -209,7 +241,7 @@ func TestExitReasons(t *testing.T) {
 	newScreen = func(bool, *os.File, *os.File, MouseMode) (screenBackend, error) { return screen, nil }
 	defer func() { newScreen = old }()
 
-	p := NewProgram(func(f *Frame) { f.Quit() })
+	p := NewProgram(DrawFunc(func(f *Frame) { f.Quit() }))
 	if err := p.Run(); err != nil {
 		t.Fatal(err)
 	}
@@ -219,7 +251,7 @@ func TestExitReasons(t *testing.T) {
 
 	screen = newFakeScreen(terminal.Event{Kind: terminal.KindKey, Key: terminal.KeyCtrlC})
 	newScreen = func(bool, *os.File, *os.File, MouseMode) (screenBackend, error) { return screen, nil }
-	p = NewProgram(func(f *Frame) {})
+	p = NewProgram(DrawFunc(func(f *Frame) {}))
 	if err := p.Run(); err != nil {
 		t.Fatal(err)
 	}
@@ -235,7 +267,7 @@ func TestSuspendRestoresAroundFunc(t *testing.T) {
 	defer func() { newScreen = old }()
 
 	var ran, during bool
-	err := Run(func(f *Frame) {
+	err := Run(DrawFunc(func(f *Frame) {
 		if len(f.Keys()) > 0 {
 			f.Suspend(func() error {
 				ran = true
@@ -246,7 +278,7 @@ func TestSuspendRestoresAroundFunc(t *testing.T) {
 		if ran {
 			f.Quit()
 		}
-	})
+	}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -261,11 +293,11 @@ func TestSuspendErrorAbortsRun(t *testing.T) {
 	newScreen = func(bool, *os.File, *os.File, MouseMode) (screenBackend, error) { return screen, nil }
 	defer func() { newScreen = old }()
 
-	err := Run(func(f *Frame) {
+	err := Run(DrawFunc(func(f *Frame) {
 		if len(f.Keys()) > 0 {
 			f.Suspend(func() error { return errors.New("editor failed") })
 		}
-	})
+	}))
 	if err == nil || err.Error() != "editor failed" {
 		t.Fatalf("Run = %v", err)
 	}

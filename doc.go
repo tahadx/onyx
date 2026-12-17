@@ -7,8 +7,9 @@
 // file is colored. A pipe, a file, or any other writer stays plain unless
 // FORCE_COLOR or CLICOLOR_FORCE requests color. NO_COLOR disables it.
 //
-// One draw callback owns each frame: read input, update your state, and call
-// Frame.Draw with a widget tree. Widgets are plain Go structs; keep
+// An App (or a DrawFunc callback) owns each frame: read input, update your
+// state, and call Frame.Draw with a widget tree. App has a Draw(*Frame)
+// method; DrawFunc adapts a plain function. Widgets are plain Go structs; keep
 // interactive widgets as fields of your app and pass the same pointer every
 // frame.
 //
@@ -53,7 +54,7 @@
 //
 //	func main() {
 //		c := &counter{}
-//		if err := onyx.Run(c.Draw); err != nil {
+//		if err := onyx.Run(c); err != nil {
 //			log.Fatal(err)
 //		}
 //	}

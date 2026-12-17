@@ -1,8 +1,19 @@
 package onyx
 
-// DrawFunc is one frame of an application: read input from the frame, update
-// application state, and draw. Run calls it once per frame.
+// App is an application with state. Widgets are fields of the app and the
+// same app pointer is drawn every frame. Draw reads input from the frame,
+// updates state, and draws one frame.
+type App interface {
+	Draw(f *Frame)
+}
+
+// DrawFunc is one frame of a stateless application: read input from the
+// frame, update application state, and draw. It implements App, so a
+// callback can be passed to Run and NewProgram.
 type DrawFunc func(*Frame)
+
+// Draw makes DrawFunc satisfy App.
+func (fn DrawFunc) Draw(f *Frame) { fn(f) }
 
 // Widget is anything that can draw itself into a rectangle. Interactive
 // widgets keep their state on the widget value, so keep them as fields of

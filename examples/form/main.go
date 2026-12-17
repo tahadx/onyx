@@ -65,7 +65,7 @@ func main() {
 		{Label: "Password", Mask: true},
 		{Label: "Remember me?", Confirm: true, Value: "yes"},
 	}}}
-	if err := onyx.Run(a.Draw); err != nil {
+	if err := onyx.Run(a); err != nil {
 		log.Fatal(err)
 	}
 	if a.signedIn {

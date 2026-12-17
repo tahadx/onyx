@@ -31,7 +31,7 @@ func draw(f *onyx.Frame) {
 }
 
 func main() {
-	if err := onyx.Run(draw); err != nil {
+	if err := onyx.Run(onyx.DrawFunc(draw)); err != nil {
 		log.Fatal(err)
 	}
 }

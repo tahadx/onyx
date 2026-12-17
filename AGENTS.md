@@ -162,9 +162,11 @@ sync methods.
 
 ### Programs and background work
 
-- `Run(draw, opts...)` is the simple entry point; `NewProgram(draw, opts...)`
+- `Run(app, opts...)` is the simple entry point; `NewProgram(app, opts...)`
   adds `Post(fn)`, `Redraw()`, `RedrawIn(d)`, `RunContext(ctx)`, and `Quit()`
-  for background goroutines and lifecycle control.
+  for background goroutines and lifecycle control. An app implements
+  `App` with `Draw(f *Frame)`; `DrawFunc` adapts a plain function and also
+  implements `App`.
 - `Post` must run closures on the draw goroutine before the next frame; do
   not require locks or concurrent widget access. `Program.Quit` stops cleanly
   from any goroutine. `Frame.Suspend(fn)` restores the terminal, runs `fn`,

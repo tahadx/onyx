@@ -39,7 +39,7 @@ func (w *worker) Draw(f *onyx.Frame) {
 
 func main() {
 	w := &worker{}
-	p := onyx.NewProgram(w.Draw)
+	p := onyx.NewProgram(w)
 
 	stop := make(chan struct{})
 	go func() {
