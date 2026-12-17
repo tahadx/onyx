@@ -162,17 +162,19 @@ sync methods.
 
 ### Programs and background work
 
-- `Run(app, opts...)` is the simple entry point; `NewProgram(app, opts...)`
-  adds `Post(fn)`, `Redraw()`, `RedrawIn(d)`, `RunContext(ctx)`, and `Quit()`
-  for background goroutines and lifecycle control. An app implements
-  `App` with `Draw(f *Frame)`; `DrawFunc` adapts a plain function and also
-  implements `App`.
+- `RunContext(ctx, app, opts...)` is the simple entry point; `NewProgram(app,
+  opts...)` adds `Post(fn)`, `Redraw()`, `RedrawIn(d)`, `RunContext(ctx)`,
+  `Exit()`, and `Quit()` for background goroutines and lifecycle control. An
+  app implements `App` with `Draw(f *Frame)`; `DrawFunc` adapts a plain
+  function and also implements `App`.
 - `Post` must run closures on the draw goroutine before the next frame; do
   not require locks or concurrent widget access. `Program.Quit` stops cleanly
   from any goroutine. `Frame.Suspend(fn)` restores the terminal, runs `fn`,
-  then resumes and redraws. `Run` returns nil for `Quit`, Ctrl+C, and
-  SIGINT/SIGTERM/SIGHUP. `Program.Exit` distinguishes those. SIGTSTP restores
-  the terminal and stops the process; SIGCONT resumes and redraws.
+  then resumes and redraws. `RunContext` returns nil for `Quit`, Ctrl+C, and
+  SIGINT/SIGTERM/SIGHUP, and returns `ctx.Err()` when ctx is canceled before
+  opening the terminal or during the loop. `Program.Exit` distinguishes the
+  nil reasons. SIGTSTP restores the terminal and stops the process; SIGCONT
+  resumes and redraws.
 - Keep the engine event-driven by default (FPS 0) and restore the terminal on
   every exit path, including panics. `WithFPS` throttles requested frames
   without redrawing while idle, and `RedrawIn` works in both modes.
@@ -275,6 +277,11 @@ when growing a subsystem rather than bloating `frame.go`.
 
 ## Docs and agent context
 
+- **API changes update every reference in the same change.** After adding,
+  renaming, or removing an exported function, type, method, field, option, or
+  widget, search for the old name and update every place it is documented or
+  used: `README.md`, `llms.txt`, `doc.go` and package/widget comments,
+  `AGENTS.md`, tests, and `examples/`. Leave no stale references behind.
 - `README.md`, package docs, and `llms.txt` must show the **real** API. If you
   change an exported function or behavior, update docs in the same change.
 - `llms.txt` is the compact entry point for agents; keep it current.
@@ -291,5 +298,7 @@ when growing a subsystem rather than bloating `frame.go`.
 - `go test ./...`, `go test -race ./...`, `golangci-lint run ./...`, and
   `gofmt -l .` (empty output) pass.
 - Docs and examples match the implementation and compile.
+- No stale references to renamed or removed APIs remain in docs, examples,
+  comments, tests, or `llms.txt`.
 - No public subpackages, duplicate geometry/layout/styling stacks, dead
   exported types, or unrelated dependencies.

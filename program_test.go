@@ -24,7 +24,7 @@ func TestProgramPostAndRedraw(t *testing.T) {
 		rendered <- value
 	}))
 	runErr := make(chan error, 1)
-	go func() { runErr <- p.Run() }()
+	go func() { runErr <- p.RunContext(context.Background()) }()
 
 	wait := func(want int) {
 		t.Helper()
@@ -57,10 +57,10 @@ func TestProgramPostAndRedraw(t *testing.T) {
 	select {
 	case err := <-runErr:
 		if err != nil {
-			t.Fatalf("Run = %v", err)
+			t.Fatalf("RunContext = %v", err)
 		}
 	case <-time.After(2 * time.Second):
-		t.Fatal("timed out waiting for Run to exit")
+		t.Fatal("timed out waiting for RunContext to exit")
 	}
 }
 
@@ -78,7 +78,7 @@ func TestProgramQuit(t *testing.T) {
 		}
 	}))
 	runErr := make(chan error, 1)
-	go func() { runErr <- p.Run() }()
+	go func() { runErr <- p.RunContext(context.Background()) }()
 	select {
 	case <-rendered:
 	case <-time.After(2 * time.Second):
@@ -89,7 +89,7 @@ func TestProgramQuit(t *testing.T) {
 	select {
 	case err := <-runErr:
 		if err != nil {
-			t.Fatalf("Run = %v", err)
+			t.Fatalf("RunContext = %v", err)
 		}
 	case <-time.After(2 * time.Second):
 		t.Fatal("timed out waiting for Quit")
@@ -149,7 +149,7 @@ func TestProgramFPSThrottlesInsteadOfSpinning(t *testing.T) {
 		once.Do(func() { timerFrame <- struct{}{} })
 	}), WithFPS(30))
 	runErr := make(chan error, 1)
-	go func() { runErr <- p.Run() }()
+	go func() { runErr <- p.RunContext(context.Background()) }()
 	select {
 	case <-first:
 	case <-time.After(2 * time.Second):
@@ -179,7 +179,7 @@ func TestProgramFPSThrottlesInsteadOfSpinning(t *testing.T) {
 	select {
 	case err := <-runErr:
 		if err != nil {
-			t.Fatalf("Run = %v", err)
+			t.Fatalf("RunContext = %v", err)
 		}
 	case <-time.After(2 * time.Second):
 		t.Fatal("timed out waiting for quit")

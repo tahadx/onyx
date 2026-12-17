@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"log"
 
 	"github.com/tahadx/onyx"
@@ -39,7 +40,7 @@ func (a *app) Draw(f *onyx.Frame) {
 func main() {
 	a := &app{}
 	a.pick.Dir = "."
-	if err := onyx.Run(a); err != nil {
+	if err := onyx.RunContext(context.Background(), a); err != nil {
 		log.Fatal(err)
 	}
 }

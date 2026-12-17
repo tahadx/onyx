@@ -1,9 +1,11 @@
 package onyx
 
 import (
+	"context"
 	"errors"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/tahadx/onyx/internal/terminal"
 )
@@ -82,7 +84,7 @@ func TestRunWithFakeScreen(t *testing.T) {
 	var keys []Key
 	theme := DefaultTheme()
 	theme.Accent = Style{FG: Hex("#00ff00")}
-	err := Run(DrawFunc(func(f *Frame) {
+	err := RunContext(context.Background(), DrawFunc(func(f *Frame) {
 		frames++
 		keys = append(keys, f.Keys()...)
 		if f.Theme().Accent.FG != Hex("#00ff00") {
@@ -94,7 +96,7 @@ func TestRunWithFakeScreen(t *testing.T) {
 		}
 	}), WithTheme(theme), WithFPS(60), WithColorScheme(ColorSchemeLight))
 	if err != nil {
-		t.Fatalf("Run = %v", err)
+		t.Fatalf("RunContext = %v", err)
 	}
 	if frames < 2 || !screen.shown || !screen.fini {
 		t.Errorf("frames=%d shown=%v fini=%v", frames, screen.shown, screen.fini)
@@ -111,7 +113,7 @@ func TestRunPaintsStateChangedAfterDraw(t *testing.T) {
 	defer func() { newScreen = old }()
 
 	label := ""
-	err := Run(DrawFunc(func(f *Frame) {
+	err := RunContext(context.Background(), DrawFunc(func(f *Frame) {
 		f.Draw(Text{Text: label})
 		if len(f.Keys()) > 0 {
 			label = "updated"
@@ -121,7 +123,7 @@ func TestRunPaintsStateChangedAfterDraw(t *testing.T) {
 		}
 	}))
 	if err != nil {
-		t.Fatalf("Run = %v", err)
+		t.Fatalf("RunContext = %v", err)
 	}
 	if got := screen.content[[2]int{0, 0}]; got != "u" {
 		t.Fatalf("painted first cell = %q, want 'u' from paint pass", got)
@@ -149,14 +151,67 @@ func TestRunDrawsApp(t *testing.T) {
 	defer func() { newScreen = old }()
 
 	app := &testApp{}
-	if err := Run(app); err != nil {
-		t.Fatalf("Run = %v", err)
+	if err := RunContext(context.Background(), app); err != nil {
+		t.Fatalf("RunContext = %v", err)
 	}
 	if app.frames < 1 || !app.quit {
 		t.Fatalf("frames=%d quit=%v", app.frames, app.quit)
 	}
 	if got := screen.content[[2]int{0, 0}]; got != "h" {
 		t.Fatalf("first cell = %q, want 'h'", got)
+	}
+}
+
+func TestRunContextCancel(t *testing.T) {
+	screen := newFakeScreen()
+	old := newScreen
+	newScreen = func(bool, *os.File, *os.File, MouseMode) (screenBackend, error) { return screen, nil }
+	defer func() { newScreen = old }()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	started := make(chan struct{})
+	runErr := make(chan error, 1)
+	go func() {
+		runErr <- RunContext(ctx, DrawFunc(func(f *Frame) {
+			select {
+			case <-started:
+			default:
+				close(started)
+			}
+		}))
+	}()
+	select {
+	case <-started:
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for first frame")
+	}
+	cancel()
+	select {
+	case err := <-runErr:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("RunContext = %v, want context.Canceled", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for cancel")
+	}
+	if !screen.fini {
+		t.Error("terminal was not restored")
+	}
+}
+
+func TestRunContextAlreadyCanceled(t *testing.T) {
+	old := newScreen
+	newScreen = func(bool, *os.File, *os.File, MouseMode) (screenBackend, error) {
+		t.Fatal("screen created for canceled context")
+		return nil, nil
+	}
+	defer func() { newScreen = old }()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	err := RunContext(ctx, DrawFunc(func(f *Frame) {}))
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("RunContext = %v, want context.Canceled", err)
 	}
 }
 
@@ -168,7 +223,7 @@ func TestRunPasteArrivesAsPaste(t *testing.T) {
 
 	var pastes []string
 	var keys []Key
-	err := Run(DrawFunc(func(f *Frame) {
+	err := RunContext(context.Background(), DrawFunc(func(f *Frame) {
 		if keys := f.Keys(); len(keys) > 0 {
 			f.Quit()
 		}
@@ -183,7 +238,7 @@ func TestRunPasteArrivesAsPaste(t *testing.T) {
 		}
 	}))
 	if err != nil {
-		t.Fatalf("Run = %v", err)
+		t.Fatalf("RunContext = %v", err)
 	}
 	if len(pastes) != 1 || pastes[0] != "ab\nc" || len(keys) != 0 {
 		t.Fatalf("pastes = %q keys = %v", pastes, keys)
@@ -198,13 +253,13 @@ func TestRunRestoresTerminalOnPanic(t *testing.T) {
 
 	defer func() {
 		if recover() == nil {
-			t.Fatal("Run did not re-panic")
+			t.Fatal("RunContext did not re-panic")
 		}
 		if !screen.fini {
 			t.Fatal("terminal was not restored before re-panic")
 		}
 	}()
-	_ = Run(DrawFunc(func(f *Frame) { panic("boom") }))
+	_ = RunContext(context.Background(), DrawFunc(func(f *Frame) { panic("boom") }))
 }
 
 func TestTerminalKeyConstantsMatchPublic(t *testing.T) {
@@ -242,7 +297,7 @@ func TestExitReasons(t *testing.T) {
 	defer func() { newScreen = old }()
 
 	p := NewProgram(DrawFunc(func(f *Frame) { f.Quit() }))
-	if err := p.Run(); err != nil {
+	if err := p.RunContext(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	if p.Exit() != ExitQuit {
@@ -252,7 +307,7 @@ func TestExitReasons(t *testing.T) {
 	screen = newFakeScreen(terminal.Event{Kind: terminal.KindKey, Key: terminal.KeyCtrlC})
 	newScreen = func(bool, *os.File, *os.File, MouseMode) (screenBackend, error) { return screen, nil }
 	p = NewProgram(DrawFunc(func(f *Frame) {}))
-	if err := p.Run(); err != nil {
+	if err := p.RunContext(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	if p.Exit() != ExitInterrupt {
@@ -267,7 +322,7 @@ func TestSuspendRestoresAroundFunc(t *testing.T) {
 	defer func() { newScreen = old }()
 
 	var ran, during bool
-	err := Run(DrawFunc(func(f *Frame) {
+	err := RunContext(context.Background(), DrawFunc(func(f *Frame) {
 		if len(f.Keys()) > 0 {
 			f.Suspend(func() error {
 				ran = true
@@ -287,19 +342,19 @@ func TestSuspendRestoresAroundFunc(t *testing.T) {
 	}
 }
 
-func TestSuspendErrorAbortsRun(t *testing.T) {
+func TestSuspendErrorAbortsRunContext(t *testing.T) {
 	screen := newFakeScreen(terminal.Event{Kind: terminal.KindKey, Key: terminal.Key('e')})
 	old := newScreen
 	newScreen = func(bool, *os.File, *os.File, MouseMode) (screenBackend, error) { return screen, nil }
 	defer func() { newScreen = old }()
 
-	err := Run(DrawFunc(func(f *Frame) {
+	err := RunContext(context.Background(), DrawFunc(func(f *Frame) {
 		if len(f.Keys()) > 0 {
 			f.Suspend(func() error { return errors.New("editor failed") })
 		}
 	}))
 	if err == nil || err.Error() != "editor failed" {
-		t.Fatalf("Run = %v", err)
+		t.Fatalf("RunContext = %v", err)
 	}
 	if screen.suspended || screen.resumes != 1 || !screen.fini {
 		t.Fatalf("suspended=%v resumes=%d fini=%v", screen.suspended, screen.resumes, screen.fini)

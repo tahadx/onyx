@@ -54,7 +54,7 @@
 //
 //	func main() {
 //		c := &counter{}
-//		if err := onyx.Run(c); err != nil {
+//		if err := onyx.RunContext(context.Background(), c); err != nil {
 //			log.Fatal(err)
 //		}
 //	}
@@ -116,14 +116,13 @@
 // For background updates, NewProgram returns a handle whose Post method runs
 // a closure on the draw goroutine before the next frame, whose Redraw method
 // wakes the loop, and whose Quit method stops it cleanly from any goroutine.
-// Run returns nil for Quit, Ctrl+C, and SIGINT, SIGTERM, and SIGHUP. Exit
-// reports which of those happened. RunContext additionally stops when a
-// caller context is canceled and then returns ctx.Err(). WithFPS throttles
-// requested frames without redrawing while idle; RedrawIn works in both
-// modes. Frame.Suspend leaves the terminal, runs a function, resumes, and
-// redraws. SIGTSTP restores the terminal and stops the process; SIGCONT
-// resumes and redraws. WithIO selects terminal files instead of os.Stdin and
-// os.Stdout.
+// RunContext returns nil for Quit, Ctrl+C, and SIGINT, SIGTERM, and SIGHUP,
+// and returns ctx.Err() when ctx is canceled. Exit reports which nil reason
+// occurred. WithFPS throttles requested frames without redrawing while idle;
+// RedrawIn works in both modes. Frame.Suspend leaves the terminal, runs a
+// function, resumes, and redraws. SIGTSTP restores the terminal and stops the
+// process; SIGCONT resumes and redraws. WithIO selects terminal files instead
+// of os.Stdin and os.Stdout.
 //
 // NewTestFrame provides the same per-frame pipeline without a terminal:
 //

@@ -2,6 +2,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
 
@@ -47,7 +48,7 @@ func main() {
 	a.notes.Wrap = true
 	a.notes.Placeholder = "write a note…"
 	a.notes.SetText("First line\nSecond line")
-	if err := onyx.Run(a); err != nil {
+	if err := onyx.RunContext(context.Background(), a); err != nil {
 		log.Fatal(err)
 	}
 }

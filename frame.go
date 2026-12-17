@@ -118,7 +118,7 @@ func (f *Frame) Painting() bool { return f.painting }
 // Suspend runs fn after this frame's draw passes, with the terminal restored
 // to cooked mode and the main screen. The TUI resumes and draws again when fn
 // returns. Use it to run a pager or editor. Call it from Draw when Painting
-// is false. A nil fn is ignored. An error from fn is returned from Run.
+// is false. A nil fn is ignored. An error from fn is returned from RunContext.
 func (f *Frame) Suspend(fn func() error) {
 	if fn == nil || f == nil || f.painting {
 		return

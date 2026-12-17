@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"log"
 
 	"github.com/tahadx/onyx"
@@ -77,7 +78,7 @@ func main() {
 		"weekly review notes",
 		"coffee: tomorrow?",
 	}}
-	if err := onyx.Run(d); err != nil {
+	if err := onyx.RunContext(context.Background(), d); err != nil {
 		log.Fatal(err)
 	}
 }

@@ -19,11 +19,11 @@ var (
 	errSignal    = errors.New("onyx: signal")
 )
 
-// ExitReason reports why Run returned nil.
+// ExitReason reports why RunContext returned nil.
 type ExitReason int
 
 const (
-	// ExitNone means Run has not stopped cleanly.
+	// ExitNone means RunContext has not stopped cleanly.
 	ExitNone ExitReason = iota
 	// ExitQuit means the app called Quit.
 	ExitQuit
@@ -63,7 +63,7 @@ type runConfig struct {
 	mouse  MouseMode
 }
 
-// Option configures Run or NewProgram.
+// Option configures RunContext or NewProgram.
 type Option func(*runConfig)
 
 // WithTheme sets the application theme.
@@ -121,8 +121,8 @@ func WithInline() Option {
 }
 
 // Program is a running-capable handle for a draw function. Use it when
-// background goroutines need to hand updates to the UI; for simple apps Run is
-// enough.
+// background goroutines need to hand updates to the UI; for simple apps
+// RunContext is enough.
 type Program struct {
 	draw     DrawFunc
 	opts     []Option
@@ -134,7 +134,7 @@ type Program struct {
 	reason   ExitReason
 }
 
-// NewProgram creates a Program for app. Call Run to start it.
+// NewProgram creates a Program for app. Call RunContext to start it.
 func NewProgram(app App, opts ...Option) *Program {
 	return &Program{
 		draw:  app.Draw,
@@ -146,26 +146,27 @@ func NewProgram(app App, opts ...Option) *Program {
 	}
 }
 
-// Run creates a terminal and calls app.Draw once per frame until the app calls
-// Frame.Quit or presses Ctrl+C. The terminal is restored on every exit path.
-func Run(app App, opts ...Option) error {
-	return NewProgram(app, opts...).Run()
+// RunContext creates a terminal and calls app.Draw once per frame until the
+// app calls Frame.Quit, presses Ctrl+C, or ctx is canceled. It returns
+// ctx.Err() on cancellation and nil for Quit, Ctrl+C, and SIGINT, SIGTERM,
+// and SIGHUP after restoring the terminal.
+func RunContext(ctx context.Context, app App, opts ...Option) error {
+	return NewProgram(app, opts...).RunContext(ctx)
 }
 
-// Run starts the program with a background context. It owns the terminal
-// until the draw loop exits and should be called once.
-func (p *Program) Run() error {
-	return p.RunContext(context.Background())
-}
-
-// RunContext is like Run but stops cleanly when ctx is canceled, returning
-// ctx.Err(). Quit, Ctrl+C, and SIGINT, SIGTERM, and SIGHUP return nil after
-// the terminal is restored. Exit reports which of those happened.
+// RunContext owns the terminal until the draw loop exits and should be called
+// once. It stops cleanly when ctx is canceled, returning ctx.Err(). Quit,
+// Ctrl+C, and SIGINT, SIGTERM, and SIGHUP return nil after the terminal is
+// restored. Exit reports which of those happened. A nil ctx means
+// context.Background().
 func (p *Program) RunContext(ctx context.Context) error {
 	if ctx == nil {
 		ctx = context.Background()
 	}
 	defer close(p.done)
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 
 	cfg := runConfig{theme: DefaultTheme(), scheme: detectColorScheme(), mouse: MouseClick}
 	for _, opt := range p.opts {
@@ -205,14 +206,14 @@ func (p *Program) RunContext(ctx context.Context) error {
 	}
 }
 
-// Exit reports why the last Run or RunContext returned nil.
-// ExitNone means Run has not been called, Run returned an error, or the
+// Exit reports why the last RunContext returned nil.
+// ExitNone means RunContext has not been called, it returned an error, or the
 // input stream closed.
 func (p *Program) Exit() ExitReason { return p.reason }
 
 // Post schedules fn to run on the draw goroutine before the next frame, then
 // wakes the loop. It is safe to call from any goroutine. Values posted after
-// Run returns are dropped.
+// RunContext returns are dropped.
 func (p *Program) Post(fn func()) {
 	if fn == nil {
 		return
@@ -233,7 +234,7 @@ func (p *Program) Redraw() {
 }
 
 // Quit stops the program cleanly and restores the terminal. It is safe to
-// call from any goroutine, including before Run starts.
+// call from any goroutine, including before RunContext starts.
 func (p *Program) Quit() {
 	p.quitOnce.Do(func() { close(p.quit) })
 }

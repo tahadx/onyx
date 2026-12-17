@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"time"
@@ -58,7 +59,7 @@ func main() {
 		}
 	}()
 
-	err := p.Run()
+	err := p.RunContext(context.Background())
 	close(stop)
 	if err != nil {
 		log.Fatal(err)

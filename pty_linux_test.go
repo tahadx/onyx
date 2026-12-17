@@ -4,6 +4,7 @@ package onyx
 
 import (
 	"bytes"
+	"context"
 	"os"
 	"os/exec"
 	"syscall"
@@ -22,7 +23,7 @@ func TestPtyHelper(t *testing.T) {
 	if os.Getenv("ONYX_PTY_HELPER") != "1" {
 		return
 	}
-	err := Run(DrawFunc(func(f *Frame) {
+	err := RunContext(context.Background(), DrawFunc(func(f *Frame) {
 		th := f.Theme()
 		f.Draw(Block{
 			Title:       " pty ",
@@ -38,7 +39,7 @@ func TestPtyHelper(t *testing.T) {
 		}
 	}))
 	if err != nil {
-		t.Fatalf("Run: %v", err)
+		t.Fatalf("RunContext: %v", err)
 	}
 }
 

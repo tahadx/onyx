@@ -9,7 +9,7 @@ type App interface {
 
 // DrawFunc is one frame of a stateless application: read input from the
 // frame, update application state, and draw. It implements App, so a
-// callback can be passed to Run and NewProgram.
+// callback can be passed to RunContext and NewProgram.
 type DrawFunc func(*Frame)
 
 // Draw makes DrawFunc satisfy App.

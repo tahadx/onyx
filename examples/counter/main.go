@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
 
@@ -41,7 +42,7 @@ func (c *counter) Draw(f *onyx.Frame) {
 }
 
 func main() {
-	if err := onyx.Run(&counter{}); err != nil {
+	if err := onyx.RunContext(context.Background(), &counter{}); err != nil {
 		log.Fatal(err)
 	}
 }
