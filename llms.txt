@@ -38,7 +38,7 @@ p.Exit()                                     // ExitQuit, ExitInterrupt, or Exit
 Frame methods:
 
 ```go
-f.Show(root)         // draw root into the full screen; paints overlays before returning
+f.Draw(root)         // draw root into the full screen; paints overlays before returning
 f.Rect()             // full-screen Rect (for custom drawing/Dialog placement)
 f.Theme()            // active Theme
 f.Buffer()           // low-level cell drawing escape hatch (grapheme aware)
@@ -56,7 +56,7 @@ f.Redraw()           // request an immediate extra frame
 f.RedrawIn(d)        // request a frame after d (honors WithFPS)
 f.Quit()             // stop the loop cleanly
 f.Painting()         // true only on the extra paint pass (no input)
-f.SetFocus(w)        // focus w before Show; nil clears focus for this draw
+f.SetFocus(w)        // focus w before drawing the tree; nil clears focus for this draw
 f.Suspend(fn)        // restore the terminal, run fn, resume, and redraw
 f.Overlay(owner, area, paint) // non-modal layer drawn after the tree
 f.Modal(owner, area, paint)   // modal layer: blocks input/focus below, traps Tab
@@ -65,10 +65,10 @@ f.Modal(owner, area, paint)   // modal layer: blocks input/focus below, traps Ta
 ## Widgets and events
 
 Interactive widgets are fields on your app (same pointer each frame); display
-widgets are plain values. Read results after `f.Show` inside `Draw`; methods
+widgets are plain values. Read results after `f.Draw` inside `Draw`; methods
 reset on the next `Draw`. A frame that had input runs `Draw` twice before it
 is presented. `Painting` is true only on the extra pass, which has no input,
-so state changes made after `Show` are in that frame. A modal opening or
+so state changes made after `f.Draw` are in that frame. A modal opening or
 closing focus also triggers a paint pass. Put side effects where `Painting`
 is false. `f.Redraw()` is for timers.
 
@@ -194,8 +194,8 @@ comparable pointer that stays the same while open. Widgets below receive no
 keys or pointer input, cannot take focus, and Tab cycles only inside the modal
 and layers above it. When the modal stops being drawn, focus returns to the
 widget that had it before. Register layers from `Draw`; they paint before
-`Show` returns, so widgets inside process input before application handlers
-after `Show`.
+`f.Draw` returns, so widgets inside process input before application handlers
+after `f.Draw`.
 
 ## Layout
 
@@ -221,7 +221,7 @@ Widgets that do not implement `Measurer` fill the space they are given.
 `MinWidth`, `MinHeight`, `Weight`, `Center`, and `Space` refine any widget.
 
 ```go
-f.Show(onyx.Block{
+f.Draw(onyx.Block{
 	Title:   " notes ",
 	Border:  onyx.BorderAll,
 	Padding: 1,
@@ -316,7 +316,7 @@ Printable keys are unmodified runes; named keys are `Key` constants
 `k.IsRune()` (unmodified printable rune), and `k.String()` (for example
 `"ctrl+c"`, `"alt+x"`, `"shift+tab"`). `KeyCtrlA`...`KeyCtrlZ`, `KeyBacktab`,
 and modifier-arrow constants remain aliases. Widgets consume only keys they
-use; handle application keys after `f.Show` to see the rest. Ctrl+C always
+use; handle application keys after `f.Draw` to see the rest. Ctrl+C always
 quits; SIGINT, SIGTERM, and SIGHUP restore the terminal and exit cleanly;
 SIGTSTP restores the terminal and stops the process, SIGCONT resumes and
 redraws (Ctrl+Z remains a key, used by TextArea for undo).
@@ -325,7 +325,7 @@ Bracketed paste is collected and delivered through `f.Pastes()` /
 `f.ConsumePastes()`, never as key presses. Focused `Input`/`TextArea` consume
 paste (`Input` maps newlines/tabs to spaces; `TextArea` inserts atomically as
 one undo step). Other widgets and application handlers see unconsumed paste
-text via `Pastes` after `Show`. The backend negotiates kitty keyboard protocol
+text via `Pastes` after `f.Draw`. The backend negotiates kitty keyboard protocol
 and xterm modifyOtherKeys for reliable modified keys.
 
 Mouse snapshot is `f.Mouse()`: `X`, `Y`, `Known`, `Moved`, `Clicked`,
@@ -398,7 +398,7 @@ assertions accept `onyx.TestingT`.
 - One layout model: `Column`/`Row`/`Block` with natural sizes + `Width`/`Height`/`MaxWidth`/`MaxHeight`/`PercentWidth`/`PercentHeight`/`MinWidth`/`MinHeight`/`Weight`/`Center`/`Space`.
 - One theme source: the frame; `Theme` slots and plain `Style` structs, no
   style chains or global state.
-- Events are query methods read after `f.Show`; no callbacks or event structs.
+- Events are query methods read after `f.Draw`; no callbacks or event structs.
   Uniform queries: `Focused`, `Changed`, `Activated`, `Submitted`.
 - Apps own data (`List.Items`, `TextArea.Text()`); widgets own only interaction state.
 - Layers: `Overlay` (non-modal) and `Modal` (blocks input/focus below, traps

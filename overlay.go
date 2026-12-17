@@ -12,10 +12,10 @@ type overlayPaint struct {
 // tree, above parent clips and clamped to the screen. Pointer input inside the
 // visible area is routed to the overlay instead of widgets underneath; a click
 // focuses the topmost focusable widget inside it, or owner when the overlay has
-// no focusable child. Register it before or during Show so paint runs after
-// the tree and before Show returns; layers registered later in Draw paint
-// after the widget tree at the end of the frame. Interactive widgets inside
-// paint register with Focus normally.
+// no focusable child. Register it before or during Frame.Draw so paint runs
+// after the tree and before Frame.Draw returns; layers registered later in
+// Draw paint after the widget tree at the end of the frame. Interactive
+// widgets inside paint register with Focus normally.
 func (f *Frame) Overlay(owner Widget, area Rect, paint func(*Frame, Rect)) {
 	f.registerOverlay(owner, area, paint, false)
 }

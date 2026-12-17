@@ -24,7 +24,7 @@ func TestPtyHelper(t *testing.T) {
 	}
 	err := Run(func(f *Frame) {
 		th := f.Theme()
-		f.Show(Block{
+		f.Draw(Block{
 			Title:       " pty ",
 			Border:      BorderAll,
 			BorderStyle: BorderRounded,

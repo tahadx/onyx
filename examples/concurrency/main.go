@@ -20,7 +20,7 @@ func (w *worker) Draw(f *onyx.Frame) {
 	if w.done {
 		status = "done"
 	}
-	f.Show(onyx.Block{
+	f.Draw(onyx.Block{
 		Title:   " upload ",
 		Border:  onyx.BorderAll,
 		Padding: 1,

@@ -1,7 +1,7 @@
 package onyx
 
 // FormField is one field of a Form. The app owns the slice and reads Value
-// after Draw.
+// after Frame.Draw.
 //
 // The kind is fixed, in this order. A non-empty Options makes a choice, and
 // Confirm is ignored. Value is the chosen option. Confirm makes a yes or no
@@ -115,7 +115,7 @@ func (fm *Form) measure(maxW, maxH int) metrics {
 }
 
 // Draw lays out every field in order and renders labels, notes, controls, and
-// errors. The app reads Field.Value, Changed, and Submitted after Show.
+// errors. The app reads Field.Value, Changed, and Submitted after Frame.Draw.
 func (fm *Form) Draw(f *Frame, area Rect) {
 	fm.submitted = false
 	fm.changed = false

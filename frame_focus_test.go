@@ -59,7 +59,7 @@ func TestFocusClick(t *testing.T) {
 	}
 }
 
-func TestSetFocusBeforeShow(t *testing.T) {
+func TestSetFocusBeforeDraw(t *testing.T) {
 	f := NewTestFrame(20, 1)
 	var a, b Checkbox
 	a.Label, b.Label = "a", "b"

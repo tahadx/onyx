@@ -160,7 +160,7 @@ func TestTextAreaPlaceholderDisabledAndFill(t *testing.T) {
 	f = NewTestFrame(10, 5)
 	var ta2 TextArea
 	f.Draw(func(fr *Frame) {
-		fr.Show(Column{Gap: 0, Children: []Widget{
+		fr.Draw(Column{Gap: 0, Children: []Widget{
 			Text{Text: "head"},
 			&ta2,
 		}})

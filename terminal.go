@@ -322,7 +322,7 @@ func (t *engine) run(parent context.Context, draw DrawFunc) error {
 		frame.drawPass(draw)
 		*pending = (*pending)[:0]
 		// Input is visible on the first pass. Draw once more with no events
-		// so state changed after Show is in the same presented frame.
+		// so state changed after Frame.Draw is in the same presented frame.
 		// Frame.Painting is true only on that second pass.
 		if hadInput && !frame.quit {
 			frame.events = nil

@@ -217,22 +217,22 @@ func TestFrameMouseModifiersMotionAndConsumption(t *testing.T) {
 
 	// A widget that consumes the pointer hides it from later handlers.
 	f.Click(4, 1)
-	var seenInDraw, seenAfterShow Mouse
+	var seenInDraw, seenAfterDraw Mouse
 	f.Draw(func(fr *Frame) {
-		fr.Show(testRoot(func(fr *Frame, area Rect) {
+		fr.Draw(testRoot(func(fr *Frame, area Rect) {
 			if !fr.Painting() {
 				seenInDraw = fr.Mouse()
 			}
 			fr.ConsumeMouse()
 		}))
 		if !fr.Painting() {
-			seenAfterShow = fr.Mouse()
+			seenAfterDraw = fr.Mouse()
 		}
 	})
 	if !seenInDraw.Clicked {
 		t.Fatalf("widget did not see click: %+v", seenInDraw)
 	}
-	if seenAfterShow.Clicked {
-		t.Fatalf("application saw consumed click: %+v", seenAfterShow)
+	if seenAfterDraw.Clicked {
+		t.Fatalf("application saw consumed click: %+v", seenAfterDraw)
 	}
 }

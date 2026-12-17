@@ -15,7 +15,7 @@ type app struct {
 
 func (a *app) Draw(f *onyx.Frame) {
 	th := f.Theme()
-	f.Show(onyx.Center(onyx.MaxWidth(72, onyx.Block{
+	f.Draw(onyx.Center(onyx.MaxWidth(72, onyx.Block{
 		Title:   " notes ",
 		Border:  onyx.BorderAll,
 		Padding: 1,

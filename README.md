@@ -32,7 +32,7 @@ type counter struct {
 func (c *counter) Draw(f *onyx.Frame) {
 	c.inc.Label = fmt.Sprintf("count: %d", c.n)
 	c.reset.Label = "reset"
-	f.Show(onyx.Center(onyx.Block{
+	f.Draw(onyx.Center(onyx.Block{
 		Title:   " counter ",
 		Border:  onyx.BorderAll,
 		Padding: 1,
@@ -69,13 +69,13 @@ click activates a button, and `q` quits.
 - **State lives in your struct.** Interactive widgets are fields; keep the same
   pointer and pass it every frame. Display widgets are plain values.
 - **One draw callback owns each frame.** Read input, update state, and call
-  `f.Show` once with a widget tree. There are no callbacks or event structs.
-- **Results are queried after `Show`.** `Activated`, `Changed`, `Submitted`,
+  `f.Draw` once with a widget tree. There are no callbacks or event structs.
+- **Results are queried after `f.Draw`.** `Activated`, `Changed`, `Submitted`,
   and `Focused` report this frame and reset on the next `Draw`. Setters never
   report `Changed`.
 - **Keys are simple values.** `f.Keys()` yields unconsumed keys: `'q'`, `' '`
   for printable runes, or `Key` constants such as `KeyEnter` and `KeyDown`.
-  Widgets consume the keys they handle; your handler after `Show` sees the
+  Widgets consume the keys they handle; your handler after `f.Draw` sees the
   rest. Ctrl+C always quits.
 - **The terminal is owned and restored for you.** `onyx.Run` restores the
   terminal on every exit path.

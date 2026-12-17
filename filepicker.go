@@ -9,7 +9,7 @@ import (
 
 // FilePicker lists one directory. Enter opens a directory or activates a
 // file. Backspace or Left moves to the parent directory. The app reads Path
-// and Activated after Draw.
+// and Activated after Frame.Draw.
 type FilePicker struct {
 	Dir        string
 	ShowHidden bool

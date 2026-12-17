@@ -8,7 +8,7 @@
 // FORCE_COLOR or CLICOLOR_FORCE requests color. NO_COLOR disables it.
 //
 // One draw callback owns each frame: read input, update your state, and call
-// Frame.Show with a widget tree. Widgets are plain Go structs; keep
+// Frame.Draw with a widget tree. Widgets are plain Go structs; keep
 // interactive widgets as fields of your app and pass the same pointer every
 // frame.
 //
@@ -21,7 +21,7 @@
 //	func (c *counter) Draw(f *onyx.Frame) {
 //		c.inc.Label = fmt.Sprintf("count: %d", c.count)
 //		c.reset.Label = "reset"
-//		f.Show(onyx.Block{
+//		f.Draw(onyx.Block{
 //			Title:       " counter ",
 //			Border:      onyx.BorderAll,
 //			BorderStyle: onyx.BorderRounded,
@@ -60,14 +60,14 @@
 //
 // Widgets are values with Draw(f *Frame, area Rect). Interactive widgets are
 // pointer structs kept on the app; display widgets are value structs. Input
-// results are queried after Show through methods that reset on the next Draw:
-// Focused, Changed for user input that changes a value or selection,
+// results are queried after Frame.Draw through methods that reset on the next
+// Draw: Focused, Changed for user input that changes a value or selection,
 // Activated for the primary action, and Submitted for text commit. Setters do
 // not report Changed. A frame that had input runs Draw twice before it is
 // presented. Painting is true only on the extra pass, which has no input, so
-// state changes made after Show are in the presented frame; a modal opening
-// or closing focus also triggers a paint pass. Put side effects on the pass
-// where Painting is false.
+// state changes made after Frame.Draw are in the presented frame; a modal
+// opening or closing focus also triggers a paint pass. Put side effects on the
+// pass where Painting is false.
 //
 // Keys are read with Frame.Keys and marked handled with Frame.ConsumeKey.
 // Printable unmodified keys are rune values ('q', ' '); named keys are Key
@@ -96,10 +96,10 @@
 //
 // Focus is pointer identity and clips to the visible viewport. Tab/Shift+Tab
 // cycle focus; clicking focuses the topmost visible widget. SetFocus moves
-// focus before Show; SetFocus(nil) clears it. Focus and SetFocus panic for
-// non-comparable widget values. Overlay paints a non-modal popup above the
-// tree and routes pointer input inside its area to that layer. Modal paints a
-// modal layer that blocks key and pointer input below it, traps Tab, and
+// focus before drawing the tree; SetFocus(nil) clears it. Focus and SetFocus
+// panic for non-comparable widget values. Overlay paints a non-modal popup
+// above the tree and routes pointer input inside its area to that layer. Modal
+// paints a modal layer that blocks key and pointer input below it, traps Tab, and
 // restores the previous focus when it closes; its owner must be a comparable
 // pointer. Scroll reveals a newly focused descendant and reports
 // ContentHeight, VisibleHeight, and MaxOffset for scrollbars.

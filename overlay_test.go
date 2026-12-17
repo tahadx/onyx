@@ -18,7 +18,7 @@ func TestOverlayBlocksClickThroughAndFocusesChild(t *testing.T) {
 	optionClicked := false
 	optionFocused := false
 	f.Draw(func(fr *Frame) {
-		fr.Show(testRoot(func(fr *Frame, area Rect) {
+		fr.Draw(testRoot(func(fr *Frame, area Rect) {
 			base.Draw(fr, Rect{X: 0, Y: 0, Width: 12, Height: 1})
 			if open {
 				fr.Overlay(&owner, Rect{X: 0, Y: 1, Width: 12, Height: 2}, func(fr *Frame, r Rect) {
@@ -36,7 +36,7 @@ func TestOverlayBlocksClickThroughAndFocusesChild(t *testing.T) {
 
 	f.Click(1, 1)
 	f.Draw(func(fr *Frame) {
-		fr.Show(testRoot(func(fr *Frame, area Rect) {
+		fr.Draw(testRoot(func(fr *Frame, area Rect) {
 			base.Draw(fr, Rect{X: 0, Y: 0, Width: 12, Height: 4})
 			if open {
 				fr.Overlay(&owner, Rect{X: 0, Y: 1, Width: 12, Height: 2}, func(fr *Frame, r Rect) {
@@ -66,7 +66,7 @@ func TestOverlayBlankAreaBlocksBaseFocus(t *testing.T) {
 	owner.Label = "owner"
 	baseClicked := false
 	f.Draw(func(fr *Frame) {
-		fr.Show(testRoot(func(fr *Frame, area Rect) {
+		fr.Draw(testRoot(func(fr *Frame, area Rect) {
 			base.Draw(fr, Rect{X: 0, Y: 0, Width: 10, Height: 3})
 			fr.Overlay(&owner, Rect{X: 0, Y: 1, Width: 10, Height: 2}, func(fr *Frame, r Rect) {
 				fr.Buffer().PutString(r.X, r.Y, "popup", Style{})
@@ -76,7 +76,7 @@ func TestOverlayBlankAreaBlocksBaseFocus(t *testing.T) {
 	})
 	f.Click(2, 2)
 	f.Draw(func(fr *Frame) {
-		fr.Show(testRoot(func(fr *Frame, area Rect) {
+		fr.Draw(testRoot(func(fr *Frame, area Rect) {
 			base.Draw(fr, Rect{X: 0, Y: 0, Width: 10, Height: 3})
 			fr.Overlay(&owner, Rect{X: 0, Y: 1, Width: 10, Height: 2}, func(fr *Frame, r Rect) {
 				fr.Buffer().PutString(r.X, r.Y, "popup", Style{})
@@ -107,7 +107,7 @@ func TestModalIsolatesInputFocusAndRestoresFocus(t *testing.T) {
 
 	draw := func() {
 		f.Draw(func(fr *Frame) {
-			fr.Show(testRoot(func(fr *Frame, area Rect) {
+			fr.Draw(testRoot(func(fr *Frame, area Rect) {
 				baseText.Draw(fr, Rect{X: 0, Y: 0, Width: 20, Height: 2})
 				baseButton.Draw(fr, Rect{X: 0, Y: 2, Width: 20, Height: 1})
 				if open {
@@ -166,7 +166,7 @@ func TestModalIsolatesInputFocusAndRestoresFocus(t *testing.T) {
 		t.Fatal("click reached base button under modal")
 	}
 
-	// An unconsumed key reaches the app handler after Show.
+	// An unconsumed key reaches the app handler after Frame.Draw.
 	f.Press(KeyEscape)
 	draw()
 	if !appSawEsc {

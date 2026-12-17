@@ -3,7 +3,7 @@ package onyx
 // Tabs is a horizontal, focusable tab selector. The app owns Labels and
 // switches content based on Selected. Selection changes immediately on
 // left/right, Home/End, or a left click; read Changed and Activated after
-// Show.
+// Frame.Draw.
 type Tabs struct {
 	Disabled bool
 	Labels   []string

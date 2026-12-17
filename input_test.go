@@ -265,7 +265,7 @@ func TestPasteDoesNotBecomeKeys(t *testing.T) {
 	var pastes []string
 	f.Paste("q")
 	f.Draw(func(fr *Frame) {
-		fr.Show(testRoot(func(fr *Frame, area Rect) {
+		fr.Draw(testRoot(func(fr *Frame, area Rect) {
 			list.Draw(fr, Rect{X: 0, Y: 0, Width: 20, Height: 1})
 		}))
 		if !fr.Painting() {

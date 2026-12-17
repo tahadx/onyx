@@ -18,7 +18,7 @@ See the [docs](https://github.com/tahadx/onyx).
 `
 
 func draw(f *onyx.Frame) {
-	f.Show(onyx.Block{
+	f.Draw(onyx.Block{
 		Title:  " notes ",
 		Border: onyx.BorderAll,
 		Child:  onyx.Markdown{Text: notes},

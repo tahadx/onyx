@@ -75,9 +75,10 @@ func (f *Frame) newRegion(w Widget, area Rect, layer int) focusRegion {
 	return focusRegion{w: w, area: area, visible: visible, layer: layer}
 }
 
-// SetFocus moves focus to w for this Draw and later ones. Call it before Show,
-// passing the same pointer the widget uses to register. Nil clears focus for
-// this Draw so the first widget does not take it. A non-comparable w panics.
+// SetFocus moves focus to w for this Draw and later ones. Call it before
+// drawing the tree, passing the same pointer the widget uses to register. Nil
+// clears focus for this Draw so the first widget does not take it. A
+// non-comparable w panics.
 // A widget that is not registered by the end of the Draw loses focus.
 func (f *Frame) SetFocus(w Widget) {
 	if w != nil && !comparableWidget(w) {

@@ -255,7 +255,7 @@ func (a *TextArea) cursorAtMouse(area Rect, rows []textRow, mx, my int) int {
 }
 
 // textAreaHandles reports whether TextArea uses k. Other named keys stay
-// available to the application after Show.
+// available to the application after Frame.Draw.
 func textAreaHandles(k Key) bool {
 	if k.IsRune() {
 		return true

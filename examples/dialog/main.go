@@ -34,7 +34,7 @@ func (d *dialog) Draw(f *onyx.Frame) {
 		})
 	}
 
-	f.Show(onyx.Block{
+	f.Draw(onyx.Block{
 		Title:       " mailbox ",
 		Border:      onyx.BorderAll,
 		BorderStyle: onyx.BorderRounded,

@@ -30,7 +30,7 @@ func TestColumnFixedAndFill(t *testing.T) {
 	body := &sizedRecorder{growH: true}
 	foot := &sizedRecorder{w: 12, h: 2}
 
-	f.Show(Column{Gap: 1, Children: []Widget{head, body, foot}})
+	f.Frame.Draw(Column{Gap: 1, Children: []Widget{head, body, foot}})
 	if head.rects[0] != NewRect(0, 0, 12, 1) {
 		t.Errorf("head = %+v", head.rects[0])
 	}
@@ -47,7 +47,7 @@ func TestRowWeightsByFillAndWidth(t *testing.T) {
 	left := &sizedRecorder{w: 3, h: 1}
 	mid := &sizedRecorder{growW: true}
 	right := &sizedRecorder{w: 3, h: 1}
-	f.Show(Row{Gap: 1, Children: []Widget{Width(5, left), mid, Width(4, right)}})
+	f.Frame.Draw(Row{Gap: 1, Children: []Widget{Width(5, left), mid, Width(4, right)}})
 	if left.rects[0] != NewRect(0, 0, 5, 3) {
 		t.Errorf("left = %+v", left.rects[0])
 	}
@@ -63,7 +63,7 @@ func TestWidthHeightCrossAxis(t *testing.T) {
 	f := NewTestFrame(10, 5)
 	a := &sizedRecorder{w: 2, h: 1}
 	b := &sizedRecorder{w: 2, h: 1}
-	f.Show(Column{Gap: 0, Children: []Widget{Width(4, a), b}})
+	f.Frame.Draw(Column{Gap: 0, Children: []Widget{Width(4, a), b}})
 	if a.rects[0] != NewRect(0, 0, 4, 1) {
 		t.Errorf("width-wrapped = %+v", a.rects[0])
 	}
@@ -74,7 +74,7 @@ func TestWidthHeightCrossAxis(t *testing.T) {
 	f = NewTestFrame(10, 5)
 	c := &sizedRecorder{w: 2, h: 1}
 	d := &sizedRecorder{w: 2, h: 1}
-	f.Show(Row{Gap: 0, Children: []Widget{Height(2, c), d}})
+	f.Frame.Draw(Row{Gap: 0, Children: []Widget{Height(2, c), d}})
 	if c.rects[0] != NewRect(0, 0, 2, 2) {
 		t.Errorf("height-wrapped = %+v", c.rects[0])
 	}
@@ -87,7 +87,7 @@ func TestBlockAndNestedLayout(t *testing.T) {
 	f := NewTestFrame(12, 10)
 	body := &sizedRecorder{w: 4, h: 1}
 	list := &rectRecorder{}
-	f.Show(Column{
+	f.Frame.Draw(Column{
 		Children: []Widget{
 			Block{
 				Title:   " T ",
@@ -109,7 +109,7 @@ func TestBlockAndNestedLayout(t *testing.T) {
 func TestCustomWidgetFills(t *testing.T) {
 	f := NewTestFrame(8, 4)
 	rec := &rectRecorder{}
-	f.Show(rec)
+	f.Frame.Draw(rec)
 	if rec.rects[0] != NewRect(0, 0, 8, 4) {
 		t.Errorf("custom fill = %+v", rec.rects[0])
 	}
@@ -119,19 +119,19 @@ func TestStackOverflowAndEmpty(t *testing.T) {
 	f := NewTestFrame(5, 3)
 	a := &sizedRecorder{w: 4, h: 3}
 	b := &sizedRecorder{w: 4, h: 3}
-	f.Show(Row{Gap: 1, Children: []Widget{a, b}})
+	f.Frame.Draw(Row{Gap: 1, Children: []Widget{a, b}})
 	if a.rects[0].Width != 4 || len(b.rects) != 0 {
 		t.Errorf("overflow widths = %d, second drawn = %d", a.rects[0].Width, len(b.rects))
 	}
 	f2 := NewTestFrame(5, 3)
-	f2.Show(Column{})
-	f2.Show(Block{})
+	f2.Frame.Draw(Column{})
+	f2.Frame.Draw(Block{})
 }
 
 func TestCenterNaturalSize(t *testing.T) {
 	f := NewTestFrame(20, 10)
 	child := &sizedRecorder{w: 6, h: 2}
-	f.Show(Center(child))
+	f.Frame.Draw(Center(child))
 	if child.rects[0] != NewRect(7, 4, 6, 2) {
 		t.Errorf("centered = %+v", child.rects[0])
 	}
@@ -149,7 +149,7 @@ func TestCenterFillWidgetUsesWholeArea(t *testing.T) {
 
 func TestSpacePushesSiblings(t *testing.T) {
 	f := NewTestFrame(10, 5)
-	f.Show(Column{Children: []Widget{
+	f.Frame.Draw(Column{Children: []Widget{
 		Text{Text: "top"},
 		Space{},
 		Text{Text: "bottom"},
@@ -161,7 +161,7 @@ func TestSpacePushesSiblings(t *testing.T) {
 		t.Errorf("row 4 = %q", got)
 	}
 	f = NewTestFrame(10, 1)
-	f.Show(Row{Children: []Widget{
+	f.Frame.Draw(Row{Children: []Widget{
 		Text{Text: "left"},
 		Space{},
 		Text{Text: "right"},
@@ -175,21 +175,21 @@ func TestPercentAndMinSize(t *testing.T) {
 	f := NewTestFrame(20, 4)
 	left := &sizedRecorder{w: 2, h: 1}
 	right := &sizedRecorder{w: 2, h: 1}
-	f.Show(Row{Children: []Widget{PercentWidth(50, left), right}})
+	f.Frame.Draw(Row{Children: []Widget{PercentWidth(50, left), right}})
 	if left.rects[0].Width != 10 {
 		t.Fatalf("percent width = %d", left.rects[0].Width)
 	}
 
 	f = NewTestFrame(20, 6)
 	tall := &sizedRecorder{w: 2, h: 1}
-	f.Show(Column{Children: []Widget{PercentHeight(50, tall)}})
+	f.Frame.Draw(Column{Children: []Widget{PercentHeight(50, tall)}})
 	if tall.rects[0].Height != 3 {
 		t.Fatalf("percent height = %d", tall.rects[0].Height)
 	}
 
 	f = NewTestFrame(20, 1)
 	narrow := &sizedRecorder{w: 2, h: 1}
-	f.Show(Row{Children: []Widget{MinWidth(6, narrow), Space{}}})
+	f.Frame.Draw(Row{Children: []Widget{MinWidth(6, narrow), Space{}}})
 	if narrow.rects[0].Width != 6 {
 		t.Fatalf("min width = %d", narrow.rects[0].Width)
 	}
@@ -197,14 +197,14 @@ func TestPercentAndMinSize(t *testing.T) {
 	f = NewTestFrame(10, 1)
 	fixed := &sizedRecorder{w: 2, h: 1}
 	flex := &sizedRecorder{w: 1, h: 1, growW: true}
-	f.Show(Row{Children: []Widget{Width(2, fixed), Weight(1, MinWidth(6, flex))}})
+	f.Frame.Draw(Row{Children: []Widget{Width(2, fixed), Weight(1, MinWidth(6, flex))}})
 	if flex.rects[0].Width < 6 {
 		t.Fatalf("flex min = %d", flex.rects[0].Width)
 	}
 
 	f = NewTestFrame(4, 1)
 	clipped := &sizedRecorder{w: 1, h: 1, growW: true}
-	f.Show(Row{Children: []Widget{Weight(1, MinWidth(6, clipped))}})
+	f.Frame.Draw(Row{Children: []Widget{Weight(1, MinWidth(6, clipped))}})
 	if clipped.rects[0].Width != 4 {
 		t.Fatalf("clipped min = %d", clipped.rects[0].Width)
 	}
@@ -212,7 +212,7 @@ func TestPercentAndMinSize(t *testing.T) {
 
 func TestMaxWidthAndMaxHeight(t *testing.T) {
 	f := NewTestFrame(20, 5)
-	f.Show(Column{Children: []Widget{
+	f.Frame.Draw(Column{Children: []Widget{
 		MaxWidth(6, Text{Text: "abcdefgh"}),
 		MaxWidth(6, Text{Text: "hi"}),
 	}})
@@ -223,7 +223,7 @@ func TestMaxWidthAndMaxHeight(t *testing.T) {
 		t.Errorf("max width natural = %q", got)
 	}
 	f = NewTestFrame(5, 5)
-	f.Show(Column{Children: []Widget{
+	f.Frame.Draw(Column{Children: []Widget{
 		MaxHeight(2, Column{Children: []Widget{
 			Text{Text: "a"}, Text{Text: "b"}, Text{Text: "c"},
 		}}),
@@ -239,7 +239,7 @@ func TestMaxWidthAndMaxHeight(t *testing.T) {
 
 func TestRowWrappedTextHeight(t *testing.T) {
 	f := NewTestFrame(12, 4)
-	f.Show(Column{Children: []Widget{
+	f.Frame.Draw(Column{Children: []Widget{
 		Row{Children: []Widget{
 			Width(5, Text{Text: "hello world", Wrap: true}),
 			Text{Text: "x"},
@@ -261,7 +261,7 @@ func TestRowWrappedTextHeight(t *testing.T) {
 
 func TestSpaceInNestedRowKeepsHeight(t *testing.T) {
 	f := NewTestFrame(12, 4)
-	f.Show(Column{Children: []Widget{
+	f.Frame.Draw(Column{Children: []Widget{
 		Row{Children: []Widget{
 			Text{Text: "left"},
 			Space{},
@@ -281,7 +281,7 @@ func TestWeightedRowAndColumn(t *testing.T) {
 	f := NewTestFrame(13, 6)
 	a := &sizedRecorder{w: 1, h: 1}
 	b := &sizedRecorder{w: 1, h: 1}
-	f.Show(Row{Children: []Widget{Weight(1, a), Weight(2, b)}})
+	f.Frame.Draw(Row{Children: []Widget{Weight(1, a), Weight(2, b)}})
 	if a.rects[0] != NewRect(0, 0, 4, 6) {
 		t.Errorf("weight 1 row = %+v", a.rects[0])
 	}
@@ -292,7 +292,7 @@ func TestWeightedRowAndColumn(t *testing.T) {
 	f = NewTestFrame(8, 10)
 	top := &sizedRecorder{w: 1, h: 1}
 	bottom := &sizedRecorder{w: 1, h: 1}
-	f.Show(Column{Children: []Widget{Weight(1, top), Weight(3, bottom)}})
+	f.Frame.Draw(Column{Children: []Widget{Weight(1, top), Weight(3, bottom)}})
 	if top.rects[0] != NewRect(0, 0, 8, 2) && top.rects[0] != NewRect(0, 0, 8, 3) {
 		t.Errorf("weighted column top = %+v", top.rects[0])
 	}
@@ -308,7 +308,7 @@ func TestWeightedMixedWithFill(t *testing.T) {
 	f := NewTestFrame(12, 2)
 	a := &sizedRecorder{w: 2, h: 1}
 	b := &sizedRecorder{growW: true}
-	f.Show(Row{Children: []Widget{a, Weight(2, b)}})
+	f.Frame.Draw(Row{Children: []Widget{a, Weight(2, b)}})
 	if a.rects[0].Width != 2 || b.rects[0].Width != 10 {
 		t.Errorf("mixed widths = %d, %d", a.rects[0].Width, b.rects[0].Width)
 	}
@@ -317,7 +317,7 @@ func TestWeightedMixedWithFill(t *testing.T) {
 func TestWeightedFillChildPropagatesHeight(t *testing.T) {
 	f := NewTestFrame(10, 6)
 	body := &sizedRecorder{growW: true, growH: true}
-	f.Show(Column{Children: []Widget{
+	f.Frame.Draw(Column{Children: []Widget{
 		Row{Children: []Widget{Weight(1, body)}},
 		Text{Text: "footer"},
 	}})
@@ -352,7 +352,7 @@ func TestCustomMeasurerNaturalSize(t *testing.T) {
 	probe := &sizedProbe{size: Size{Width: 7, Height: 2}}
 	filler := &sizedProbe{size: Size{GrowWidth: true, GrowHeight: true}}
 	f.Draw(func(fr *Frame) {
-		fr.Show(Column{Children: []Widget{probe, filler}})
+		fr.Draw(Column{Children: []Widget{probe, filler}})
 	})
 	if probe.drawn != (Rect{X: 0, Y: 0, Width: 20, Height: 2}) {
 		t.Errorf("probe area = %+v, want full width and natural height 2", probe.drawn)
@@ -362,7 +362,7 @@ func TestCustomMeasurerNaturalSize(t *testing.T) {
 	}
 
 	f.Draw(func(fr *Frame) {
-		fr.Show(Row{Children: []Widget{probe, filler}})
+		fr.Draw(Row{Children: []Widget{probe, filler}})
 	})
 	if probe.drawn != (Rect{X: 0, Y: 0, Width: 7, Height: 5}) {
 		t.Errorf("probe in Row = %+v, want natural width 7", probe.drawn)

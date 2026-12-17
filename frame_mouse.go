@@ -11,10 +11,10 @@ const (
 )
 
 // Mouse returns this frame's pointer state. Widgets under an active modal
-// layer do not receive pointer interaction; inside a Show, pointer interaction
-// is also blocked under a higher overlay. Edges and wheel deltas claimed with
-// ConsumeMouse are cleared for handlers that run later. Application handlers
-// after Show see unconsumed pointer input.
+// layer do not receive pointer interaction; inside Frame.Draw, pointer
+// interaction is also blocked under a higher overlay. Edges and wheel deltas
+// claimed with ConsumeMouse are cleared for handlers that run later.
+// Application handlers after Frame.Draw see unconsumed pointer input.
 func (f *Frame) Mouse() Mouse {
 	return f.mouseWithFlags()
 }

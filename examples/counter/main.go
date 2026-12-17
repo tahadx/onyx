@@ -18,7 +18,7 @@ type counter struct {
 func (c *counter) Draw(f *onyx.Frame) {
 	c.inc.Label = fmt.Sprintf("count: %d", c.n)
 	c.reset.Label = "reset"
-	f.Show(onyx.Center(onyx.Block{
+	f.Draw(onyx.Center(onyx.Block{
 		Title:   " counter ",
 		Border:  onyx.BorderAll,
 		Padding: 1,

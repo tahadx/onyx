@@ -80,7 +80,7 @@ func TestDropdownOverlayClickDoesNotReachWidgetUnderneath(t *testing.T) {
 	changed := false
 	draw := func() {
 		f.Draw(func(fr *Frame) {
-			fr.Show(testRoot(func(fr *Frame, area Rect) {
+			fr.Draw(testRoot(func(fr *Frame, area Rect) {
 				d.Draw(fr, Rect{X: 0, Y: 0, Width: 12, Height: 1})
 				base.Draw(fr, Rect{X: 0, Y: 1, Width: 12, Height: 4})
 			}))

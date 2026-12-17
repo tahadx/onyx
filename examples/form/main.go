@@ -36,7 +36,7 @@ func (a *app) validate() bool {
 func (a *app) Draw(f *onyx.Frame) {
 	a.login.Label = "Sign in"
 	th := f.Theme()
-	f.Show(onyx.Center(onyx.MaxWidth(44, onyx.Block{
+	f.Draw(onyx.Center(onyx.MaxWidth(44, onyx.Block{
 		Title:   " sign in ",
 		Border:  onyx.BorderAll,
 		Padding: 1,

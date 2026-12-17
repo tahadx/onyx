@@ -145,7 +145,7 @@ func (in *Input) Draw(f *Frame, area Rect) {
 }
 
 // inputHandles reports whether Input uses k. Other named keys stay available
-// to the application after Show.
+// to the application after Frame.Draw.
 func inputHandles(k Key) bool {
 	if k.IsRune() {
 		return true

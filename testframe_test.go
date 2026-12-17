@@ -84,7 +84,7 @@ func TestTestFrameFollowUpPassPaintsUpdates(t *testing.T) {
 	f := NewTestFrame(10, 1)
 	label := "old"
 	app := func(fr *Frame) {
-		fr.Show(Text{Text: label})
+		fr.Draw(Text{Text: label})
 		for _, k := range fr.Keys() {
 			if k == 'x' {
 				label = "new"

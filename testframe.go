@@ -145,7 +145,7 @@ func (tf *TestFrame) Advance(d time.Duration) {
 
 // Draw runs one frame through the same pipeline as the live loop: input is
 // delivered on the first pass, then a second pass with Painting set paints
-// state changed after Show. The final buffer matches the presented frame.
+// state changed after Frame.Draw. The final buffer matches the presented frame.
 // Suspend functions run after those passes, with no terminal to restore, and
 // a repaint follows each one. The first error is kept on Err.
 func (tf *TestFrame) Draw(draw DrawFunc) {

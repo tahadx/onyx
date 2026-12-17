@@ -18,7 +18,7 @@ func (a *app) Draw(f *onyx.Frame) {
 	if a.chosen != "" {
 		status = a.chosen
 	}
-	f.Show(onyx.Block{
+	f.Draw(onyx.Block{
 		Title:  " files ",
 		Border: onyx.BorderAll,
 		Child: onyx.Column{Gap: 1, Children: []onyx.Widget{

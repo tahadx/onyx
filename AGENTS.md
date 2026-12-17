@@ -71,7 +71,7 @@ type Widget interface {
 
 `Draw` claims focus if interactive, processes input, updates state, and
 renders in one pass. `Draw` does not return a value. Input results are queried
-after `f.Show` through ordinary methods; there are no callbacks, handlers, or
+after `f.Draw` through ordinary methods; there are no callbacks, handlers, or
 event structs:
 
 - `Input`: `Text`, `SetText`, `Clear`, `Focused`, `Submitted`, `Changed`;
@@ -136,7 +136,7 @@ sync methods.
   class: `Ctrl(k)`, `Alt(k)`, `Shift(k)`, `Mods()`, `WithMod`, and `String`.
   `IsRune()` is for unmodified printable runes; `Rune()` is the base rune.
 - A widget that handles a key calls `f.ConsumeKey(k)`. Application handlers
-  normally run after `f.Show` and see only unconsumed keys.
+  normally run after `f.Draw` and see only unconsumed keys.
 - Bracketed paste is an event, never rune keys: `f.Pastes()` and
   `f.ConsumePastes()`. Focused `Input`/`TextArea` consume paste (Input maps
   newlines/tabs to spaces; TextArea inserts atomically).
@@ -155,8 +155,8 @@ sync methods.
   pointer input inside its visible area routes only to it. `Frame.Modal(owner,
   area, paint)` requires a comparable pointer owner, blocks key/pointer input
   and focus below it, traps Tab inside it, and restores focus when it closes.
-  Layers paint after the tree and before `Show` returns; register them from
-  `Draw`.
+  Layers paint after the tree and before `f.Draw` returns; register them
+  during `Draw`.
 - `Frame.Quit()` ends the loop cleanly. There is no exported quit error.
   Ctrl+C always quits.
 
@@ -182,7 +182,7 @@ sync methods.
 
 Keep `Frame` minimal and canonical:
 
-- `Show`, `Rect`, `Theme`, `Buffer`
+- `Draw`, `Rect`, `Theme`, `Buffer`
 - `Keys`, `ConsumeKey`, `Pastes`, `ConsumePastes`
 - `Mouse`, `ConsumeMouse`, `SetCursor`
 - `Copy(text)`

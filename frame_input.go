@@ -40,7 +40,7 @@ func (f *Frame) ConsumeKey(k Key) bool {
 // Pastes returns the text of every unconsumed bracketed paste since the
 // previous frame, in order. Paste is never split into key presses, so pasted
 // text cannot trigger key shortcuts. Applications that accept paste outside a
-// text widget read Pastes after Show.
+// text widget read Pastes after Frame.Draw.
 func (f *Frame) Pastes() []string {
 	if !f.keysVisible() {
 		return nil

@@ -68,7 +68,7 @@ func TestScrollRevealsFocusedChildAndReportsMetrics(t *testing.T) {
 
 	draw := func() {
 		f.Draw(func(fr *Frame) {
-			fr.Show(testRoot(func(fr *Frame, area Rect) {
+			fr.Draw(testRoot(func(fr *Frame, area Rect) {
 				(&s).Draw(fr, Rect{X: 0, Y: 0, Width: 20, Height: 3})
 			}))
 		})
@@ -115,7 +115,7 @@ func TestScrollClippedChildIsNotClickableOutsideViewport(t *testing.T) {
 	// Scroll after it so its hidden region is registered later.
 	draw := func() {
 		f.Draw(func(fr *Frame) {
-			fr.Show(testRoot(func(fr *Frame, area Rect) {
+			fr.Draw(testRoot(func(fr *Frame, area Rect) {
 				footer.Draw(fr, Rect{X: 0, Y: 3, Width: 20, Height: 1})
 				(&s).Draw(fr, Rect{X: 0, Y: 2, Width: 20, Height: 1})
 			}))

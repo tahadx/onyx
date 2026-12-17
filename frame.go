@@ -110,7 +110,7 @@ func (f *Frame) RedrawIn(d time.Duration) {
 // Painting reports whether this Draw is an extra paint pass: the second pass
 // of a frame that had input, or a pass after a modal layer opens or closes
 // focus. That pass has no keys and no edge queries. It exists so changes made
-// after Show are in the frame that is presented. Side effects belong on the
+// after Frame.Draw are in the frame that is presented. Side effects belong on the
 // pass where Painting is false, usually behind an edge query such as
 // Submitted or Activated. Suspend is ignored while Painting is true.
 func (f *Frame) Painting() bool { return f.painting }
@@ -126,11 +126,12 @@ func (f *Frame) Suspend(fn func() error) {
 	f.suspends = append(f.suspends, fn)
 }
 
-// Show draws w with the full screen area. Applications call Show once per
-// frame with their root layout. Overlays and modal layers registered before or
-// while w draws are painted before Show returns, so application handlers after
-// Show run after overlay widgets have processed input.
-func (f *Frame) Show(w Widget) {
+// Draw draws the widget tree rooted at w using the full screen area.
+// Applications call it once per frame with their root layout. Overlays and
+// modal layers registered before or while w draws are painted before Draw
+// returns, so application handlers that run after Draw see input already
+// processed by overlay widgets.
+func (f *Frame) Draw(w Widget) {
 	f.widgetDepth++
 	if w != nil {
 		w.Draw(f, f.buf.area)

@@ -104,7 +104,7 @@ func TestRunWithFakeScreen(t *testing.T) {
 	}
 }
 
-func TestRunPaintsStateChangedAfterShow(t *testing.T) {
+func TestRunPaintsStateChangedAfterDraw(t *testing.T) {
 	screen := newFakeScreen(terminal.Event{Kind: terminal.KindKey, Key: terminal.Key('a')})
 	old := newScreen
 	newScreen = func(bool, *os.File, *os.File, MouseMode) (screenBackend, error) { return screen, nil }
@@ -112,7 +112,7 @@ func TestRunPaintsStateChangedAfterShow(t *testing.T) {
 
 	label := ""
 	err := Run(func(f *Frame) {
-		f.Show(Text{Text: label})
+		f.Draw(Text{Text: label})
 		if len(f.Keys()) > 0 {
 			label = "updated"
 		}
