@@ -32,7 +32,7 @@ func draw(f *onyx.Frame) {
 }
 
 func main() {
-	if err := onyx.RunContext(context.Background(), onyx.DrawFunc(draw)); err != nil {
+	if err := onyx.Run(context.Background(), onyx.DrawFunc(draw)); err != nil {
 		log.Fatal(err)
 	}
 }

@@ -48,7 +48,7 @@ func main() {
 	a.notes.Wrap = true
 	a.notes.Placeholder = "write a note…"
 	a.notes.SetText("First line\nSecond line")
-	if err := onyx.RunContext(context.Background(), a); err != nil {
+	if err := onyx.Run(context.Background(), a); err != nil {
 		log.Fatal(err)
 	}
 }

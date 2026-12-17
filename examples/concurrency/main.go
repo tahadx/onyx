@@ -59,7 +59,7 @@ func main() {
 		}
 	}()
 
-	err := p.RunContext(context.Background())
+	err := p.Run(context.Background())
 	close(stop)
 	if err != nil {
 		log.Fatal(err)

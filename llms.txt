@@ -22,24 +22,24 @@ type App interface {
 }
 type DrawFunc func(f *onyx.Frame)        // implements App
 
-onyx.RunContext(ctx, app, opts...)           // terminal loop; ctx cancel returns ctx.Err(); restores on every exit
+onyx.Run(ctx, app, opts...)           // terminal loop; ctx cancel returns ctx.Err(); restores on every exit
 p := onyx.NewProgram(app, opts...)           // handle for background work and Quit
 p.Post(func() { ... })                       // runs on the draw goroutine, then redraws
 p.Redraw()                                   // wake the loop
 p.Quit()                                     // stop cleanly from any goroutine
-err := p.RunContext(ctx)                     // cancelable run; returns ctx.Err() on cancel
+err := p.Run(ctx)                     // cancelable run; returns ctx.Err() on cancel
 onyx.WithTheme(theme)                        // application theme
 onyx.WithFPS(fps)                            // cap requested frames/sec; 0 = immediate, still event-driven
 onyx.WithInline()                            // main screen; default is the alternate screen
 onyx.WithColorScheme(scheme)                 // override light/dark detection
 onyx.WithMouse(mode)                         // MouseClick (default), MouseAll, or MouseOff
 onyx.WithIO(in, out)                         // terminal files instead of os.Stdin/os.Stdout
-p.Exit()                                     // ExitQuit, ExitInterrupt, or ExitSignal after a nil RunContext
+p.Exit()                                     // ExitQuit, ExitInterrupt, or ExitSignal after a nil Run
 ```
 
 Pass an app value (`&counter{}`) or a function wrapped in `onyx.DrawFunc`, plus a
 context (`context.Background()` when cancellation is not needed), to
-`RunContext`; `NewProgram` returns a handle for background work.
+`Run`; `NewProgram` returns a handle for background work.
 
 Frame methods:
 
@@ -271,7 +271,7 @@ theme := onyx.DefaultTheme()
 theme.Title = onyx.Style{FG: onyx.Hex("#00e5a0"), Bold: true}
 theme.Accent = onyx.Style{FG: onyx.LightDark(onyx.Hex("#0066cc"), onyx.Hex("#58a6ff"))}
 theme.Background = onyx.LightDark(onyx.Hex("#ffffff"), onyx.Hex("#0d1117"))
-onyx.RunContext(context.Background(), app, onyx.WithTheme(theme))
+onyx.Run(context.Background(), app, onyx.WithTheme(theme))
 
 // Inside Draw: th := f.Theme()
 // Slots: Title Text Muted Accent Success Warning Danger Border Selection
@@ -351,13 +351,13 @@ edges/wheel inside overlays are routed only to that layer. `WithMouse` chooses
 p := onyx.NewProgram(app)
 go p.Post(func() { app.add(msg) }) // runs on the draw goroutine
 go p.Quit()                        // clean shutdown from any goroutine
-err := p.RunContext(ctx)
+err := p.Run(ctx)
 ```
 
 `WithFPS(n)` throttles requested frames; idle programs still draw nothing.
 `RedrawIn` schedules frames in both modes. `f.Suspend(fn)` restores the
 terminal, runs fn, resumes, and redraws; an error from fn is returned by
-RunContext.
+Run.
 
 ```go
 f := onyx.NewTestFrame(80, 24)

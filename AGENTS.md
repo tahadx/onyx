@@ -162,15 +162,15 @@ sync methods.
 
 ### Programs and background work
 
-- `RunContext(ctx, app, opts...)` is the simple entry point; `NewProgram(app,
-  opts...)` adds `Post(fn)`, `Redraw()`, `RedrawIn(d)`, `RunContext(ctx)`,
+- `Run(ctx, app, opts...)` is the simple entry point; `NewProgram(app,
+  opts...)` adds `Post(fn)`, `Redraw()`, `RedrawIn(d)`, `Run(ctx)`,
   `Exit()`, and `Quit()` for background goroutines and lifecycle control. An
   app implements `App` with `Draw(f *Frame)`; `DrawFunc` adapts a plain
   function and also implements `App`.
 - `Post` must run closures on the draw goroutine before the next frame; do
   not require locks or concurrent widget access. `Program.Quit` stops cleanly
   from any goroutine. `Frame.Suspend(fn)` restores the terminal, runs `fn`,
-  then resumes and redraws. `RunContext` returns nil for `Quit`, Ctrl+C, and
+  then resumes and redraws. `Run` returns nil for `Quit`, Ctrl+C, and
   SIGINT/SIGTERM/SIGHUP, and returns `ctx.Err()` when ctx is canceled before
   opening the terminal or during the loop. `Program.Exit` distinguishes the
   nil reasons. SIGTSTP restores the terminal and stops the process; SIGCONT

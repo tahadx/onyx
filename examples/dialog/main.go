@@ -78,7 +78,7 @@ func main() {
 		"weekly review notes",
 		"coffee: tomorrow?",
 	}}
-	if err := onyx.RunContext(context.Background(), d); err != nil {
+	if err := onyx.Run(context.Background(), d); err != nil {
 		log.Fatal(err)
 	}
 }

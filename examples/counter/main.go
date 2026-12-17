@@ -42,7 +42,7 @@ func (c *counter) Draw(f *onyx.Frame) {
 }
 
 func main() {
-	if err := onyx.RunContext(context.Background(), &counter{}); err != nil {
+	if err := onyx.Run(context.Background(), &counter{}); err != nil {
 		log.Fatal(err)
 	}
 }

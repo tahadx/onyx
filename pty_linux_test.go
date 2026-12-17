@@ -23,7 +23,7 @@ func TestPtyHelper(t *testing.T) {
 	if os.Getenv("ONYX_PTY_HELPER") != "1" {
 		return
 	}
-	err := RunContext(context.Background(), DrawFunc(func(f *Frame) {
+	err := Run(context.Background(), DrawFunc(func(f *Frame) {
 		th := f.Theme()
 		f.Draw(Block{
 			Title:       " pty ",
@@ -39,7 +39,7 @@ func TestPtyHelper(t *testing.T) {
 		}
 	}))
 	if err != nil {
-		t.Fatalf("RunContext: %v", err)
+		t.Fatalf("Run: %v", err)
 	}
 }
 

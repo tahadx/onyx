@@ -56,7 +56,7 @@ func (c *counter) Draw(f *onyx.Frame) {
 }
 
 func main() {
-	if err := onyx.RunContext(context.Background(), &counter{}); err != nil {
+	if err := onyx.Run(context.Background(), &counter{}); err != nil {
 		log.Fatal(err)
 	}
 }
@@ -69,7 +69,7 @@ click activates a button, and `q` quits.
 
 - **State lives in your struct.** Interactive widgets are fields; keep the same
   pointer and pass it every frame. Display widgets are plain values. Pass the
-  app to `onyx.RunContext(ctx, &counter{})`; an app implements
+  app to `onyx.Run(ctx, &counter{})`; an app implements
   `Draw(f *onyx.Frame)`. Pass `context.Background()` to run without a
   cancelable context. `onyx.DrawFunc` adapts a plain function when there is no
   app struct.
@@ -83,7 +83,7 @@ click activates a button, and `q` quits.
   for printable runes, or `Key` constants such as `KeyEnter` and `KeyDown`.
   Widgets consume the keys they handle; your handler after `f.Draw` sees the
   rest. Ctrl+C always quits.
-- **The terminal is owned and restored for you.** `onyx.RunContext` restores
+- **The terminal is owned and restored for you.** `onyx.Run` restores
   the terminal on every exit path and returns `ctx.Err()` when the context is
   canceled.
 
@@ -140,7 +140,7 @@ through the frame theme.
 theme := onyx.DefaultTheme()
 theme.Accent = onyx.Style{FG: onyx.Hex("#00e5a0"), Bold: true}
 theme.Background = onyx.LightDark(onyx.Hex("#ffffff"), onyx.Hex("#0d1117"))
-onyx.RunContext(context.Background(), app, onyx.WithTheme(theme))
+onyx.Run(context.Background(), app, onyx.WithTheme(theme))
 ```
 
 Colors are plain values: `Hex`, `RGB`, `Indexed`, `ColorReset`, and adaptive
@@ -175,7 +175,7 @@ CLI strings. See `examples/cli`.
 ```go
 p := onyx.NewProgram(app)
 go p.Post(func() { app.add(msg) }) // runs on the draw goroutine, then redraws
-err := p.RunContext(ctx)           // canceling ctx returns ctx.Err()
+err := p.Run(ctx)           // canceling ctx returns ctx.Err()
 ```
 
 `Program.Quit` stops cleanly from any goroutine; `Program.Redraw` wakes the

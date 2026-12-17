@@ -54,7 +54,7 @@
 //
 //	func main() {
 //		c := &counter{}
-//		if err := onyx.RunContext(context.Background(), c); err != nil {
+//		if err := onyx.Run(context.Background(), c); err != nil {
 //			log.Fatal(err)
 //		}
 //	}
@@ -116,7 +116,7 @@
 // For background updates, NewProgram returns a handle whose Post method runs
 // a closure on the draw goroutine before the next frame, whose Redraw method
 // wakes the loop, and whose Quit method stops it cleanly from any goroutine.
-// RunContext returns nil for Quit, Ctrl+C, and SIGINT, SIGTERM, and SIGHUP,
+// Run returns nil for Quit, Ctrl+C, and SIGINT, SIGTERM, and SIGHUP,
 // and returns ctx.Err() when ctx is canceled. Exit reports which nil reason
 // occurred. WithFPS throttles requested frames without redrawing while idle;
 // RedrawIn works in both modes. Frame.Suspend leaves the terminal, runs a
