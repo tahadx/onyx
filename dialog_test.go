@@ -5,19 +5,19 @@ import "testing"
 func TestDialogRenderAndClip(t *testing.T) {
 	f := NewTestFrame(20, 8)
 	Dialog{Title: "T", Body: "B"}.Draw(f.Frame, NewRect(0, 0, 20, 8))
-	if got := f.Buffer().Get(7, 2).Sym; got != "┌" {
+	if got := f.Buffer().Get(7, 1).Sym; got != "┌" {
 		t.Errorf("corner = %q", got)
 	}
-	if got := f.Buffer().Get(8, 2).Sym; got != "T" {
+	if got := f.Buffer().Get(8, 1).Sym; got != "T" {
 		t.Errorf("title = %q", got)
 	}
-	if got := f.Buffer().Get(8, 3).Sym; got != "B" {
+	if got := f.Buffer().Get(9, 3).Sym; got != "B" {
 		t.Errorf("body = %q", got)
 	}
-	if got := f.Buffer().Get(8, 3).Style; got != f.Theme().Text {
+	if got := f.Buffer().Get(9, 3).Style; got != withBG(f.Theme().Text, f.Theme().Surface) {
 		t.Errorf("body style = %+v", got)
 	}
-	if got := f.Buffer().Get(7, 2).Style; got != f.Theme().Border {
+	if got := f.Buffer().Get(7, 1).Style; got != withBG(f.Theme().Border, f.Theme().Surface) {
 		t.Errorf("border style = %+v", got)
 	}
 

@@ -65,6 +65,10 @@ func (m Markdown) Draw(f *Frame, area Rect) {
 		if i >= area.Height {
 			break
 		}
+		if line.fillBG != ColorReset {
+			buf.FillRect(Rect{X: area.X, Y: area.Y + i, Width: area.Width, Height: 1},
+				Cell{Sym: " ", Style: Style{BG: line.fillBG}})
+		}
 		x := area.X
 		for _, c := range line.clusters {
 			w := TextWidth(c.text)
@@ -81,14 +85,21 @@ func (m Markdown) render(width int, th Theme) []richLine {
 	base := mergeStyle(th.Text, m.Style)
 	link := th.Accent
 	link.Underline = true
-	code := Style{Reverse: true}
+	code := th.Code
+	if code.isZero() {
+		code = Style{Reverse: true}
+	}
+	inline := th.InlineCode
+	if inline.isZero() {
+		inline = code
+	}
 	var lines []richLine
 	blocks := parseMarkdown(m.Text)
 	for i, block := range blocks {
 		if i > 0 {
 			lines = append(lines, richLine{})
 		}
-		lines = append(lines, block.lines(width, base, th, link, code)...)
+		lines = append(lines, block.lines(width, base, th, link, code, inline)...)
 	}
 	return lines
 }
@@ -337,7 +348,7 @@ func isTableSep(line string) bool {
 	return true
 }
 
-func parseInline(src string, link Style) []Span {
+func parseInline(src string, link, code, inline Style) []Span {
 	var out []Span
 	var plain strings.Builder
 	flush := func() {
@@ -361,7 +372,7 @@ func parseInline(src string, link Style) []Span {
 			end := strings.IndexByte(src[i+1:], '`')
 			if end >= 0 {
 				flush()
-				out = append(out, Span{Text: src[i+1 : i+1+end], Style: Style{Reverse: true}})
+				out = append(out, Span{Text: src[i+1 : i+1+end], Style: inline})
 				i += end + 2
 				continue
 			}
@@ -369,7 +380,7 @@ func parseInline(src string, link Style) []Span {
 		if strings.HasPrefix(src[i:], "~~") {
 			if end := strings.Index(src[i+2:], "~~"); end >= 0 {
 				flush()
-				out = append(out, emphasize(parseInline(src[i+2:i+2+end], link), Style{Strike: true})...)
+				out = append(out, emphasize(parseInline(src[i+2:i+2+end], link, code, inline), Style{Strike: true})...)
 				i += end + 4
 				continue
 			}
@@ -378,7 +389,7 @@ func parseInline(src string, link Style) []Span {
 			delim := src[i : i+2]
 			if end := strings.Index(src[i+2:], delim); end >= 0 {
 				flush()
-				out = append(out, emphasize(parseInline(src[i+2:i+2+end], link), Style{Bold: true})...)
+				out = append(out, emphasize(parseInline(src[i+2:i+2+end], link, code, inline), Style{Bold: true})...)
 				i += end + 4
 				continue
 			}
@@ -387,7 +398,7 @@ func parseInline(src string, link Style) []Span {
 			end := strings.IndexByte(src[i+1:], src[i])
 			if end > 0 {
 				flush()
-				out = append(out, emphasize(parseInline(src[i+1:i+1+end], link), Style{Italic: true})...)
+				out = append(out, emphasize(parseInline(src[i+1:i+1+end], link, code, inline), Style{Italic: true})...)
 				i += end + 2
 				continue
 			}
@@ -437,7 +448,7 @@ func parseLink(src string) (label, url string, n int, ok bool) {
 	return src[1:closeLabel], src[closeLabel+2 : closeLabel+2+end], closeLabel + 2 + end + 1, true
 }
 
-func (b mdBlock) lines(width int, base Style, th Theme, link, code Style) []richLine {
+func (b mdBlock) lines(width int, base Style, th Theme, link, code, inline Style) []richLine {
 	switch b.kind {
 	case mdHeading:
 		head := th.Title
@@ -446,8 +457,8 @@ func (b mdBlock) lines(width int, base Style, th Theme, link, code Style) []rich
 	case mdCode:
 		return codeLines(width, base, code, b.text)
 	case mdQuote:
-		body := wrapSpans(max(width-2, 1), base, parseInline(b.text, link))
-		bar := th.Muted
+		body := wrapSpans(max(width-2, 1), base, parseInline(b.text, link, code, inline))
+		bar := th.borderMutedStyle()
 		for i := range body {
 			body[i].clusters = append([]styledCluster{{text: "│", style: bar}, {text: " ", style: bar}}, body[i].clusters...)
 			body[i].width += 2
@@ -456,17 +467,17 @@ func (b mdBlock) lines(width int, base Style, th Theme, link, code Style) []rich
 	case mdList:
 		var lines []richLine
 		for _, item := range b.items {
-			spans := parseInline(item.text, link)
+			spans := parseInline(item.text, link, code, inline)
 			spans = append([]Span{{Text: item.marker}}, spans...)
 			lines = append(lines, wrapSpans(width, base, spans)...)
 		}
 		return lines
 	case mdRule:
-		return []richLine{repeatGlyph(glyphsFor(BorderSingle).horizontal, max(width, 0), th.Border)}
+		return []richLine{repeatGlyph(glyphsFor(BorderSingle).horizontal, max(width, 0), th.borderMutedStyle())}
 	case mdTable:
-		return tableLines(width, base, link, b.header, b.rows)
+		return tableLines(width, base, link, code, inline, b.header, b.rows)
 	default:
-		return wrapSpans(width, base, parseInline(b.text, link))
+		return wrapSpans(width, base, parseInline(b.text, link, code, inline))
 	}
 }
 
@@ -479,12 +490,17 @@ func wrapSpans(width int, base Style, spans []Span) []richLine {
 
 func codeLines(width int, base, code Style, text string) []richLine {
 	st := mergeStyle(base, code)
+	fill := st.BG
 	if text == "" {
-		return []richLine{lineFrom(st, " ")}
+		ln := lineFrom(st, " ")
+		ln.fillBG = fill
+		return []richLine{ln}
 	}
 	var lines []richLine
 	for line := range strings.SplitSeq(text, "\n") {
-		lines = append(lines, lineFrom(st, TruncateText(line, width, "")))
+		ln := lineFrom(st, TruncateText(line, width, ""))
+		ln.fillBG = fill
+		lines = append(lines, ln)
 	}
 	return lines
 }
@@ -514,7 +530,7 @@ func repeatGlyph(glyph string, n int, st Style) richLine {
 	return richLine{clusters: clusters, width: n * gw}
 }
 
-func tableLines(width int, base, link Style, header []string, rows [][]string) []richLine {
+func tableLines(width int, base, link, code, inline Style, header []string, rows [][]string) []richLine {
 	cols := len(header)
 	for _, row := range rows {
 		cols = max(cols, len(row))
@@ -537,15 +553,15 @@ func tableLines(width int, base, link Style, header []string, rows [][]string) [
 		measure(row)
 	}
 	var lines []richLine
-	lines = append(lines, tableRow(width, base, link, header, widths, true))
+	lines = append(lines, tableRow(width, base, link, code, inline, header, widths, true))
 	lines = append(lines, repeatGlyph(glyphsFor(BorderSingle).horizontal, max(width, 1), base))
 	for _, row := range rows {
-		lines = append(lines, tableRow(width, base, link, row, widths, false))
+		lines = append(lines, tableRow(width, base, link, code, inline, row, widths, false))
 	}
 	return lines
 }
 
-func tableRow(width int, base, link Style, cells []string, widths []int, head bool) richLine {
+func tableRow(width int, base, link, code, inline Style, cells []string, widths []int, head bool) richLine {
 	var spans []Span
 	for i, col := range widths {
 		if i > 0 {
@@ -555,7 +571,7 @@ func tableRow(width int, base, link Style, cells []string, widths []int, head bo
 		if i < len(cells) {
 			text = cells[i]
 		}
-		cell := parseInline(text, link)
+		cell := parseInline(text, link, code, inline)
 		if head {
 			cell = emphasize(cell, Style{Bold: true})
 		}
@@ -574,7 +590,7 @@ func tableRow(width int, base, link Style, cells []string, widths []int, head bo
 
 func plainInline(src string) string {
 	var b strings.Builder
-	for _, span := range parseInline(src, Style{}) {
+	for _, span := range parseInline(src, Style{}, Style{}, Style{}) {
 		b.WriteString(span.Text)
 	}
 	return b.String()
@@ -594,24 +610,24 @@ func (b mdBlock) ansi(w io.Writer) string {
 		}
 		return strings.Join(lines, "\n")
 	case mdQuote:
-		return "│ " + spanString(w, parseInline(b.text, Style{Underline: true}))
+		return "│ " + spanString(w, parseInline(b.text, Style{Underline: true}, Style{}, Style{Reverse: true}))
 	case mdList:
 		var lines []string
 		for _, item := range b.items {
-			lines = append(lines, item.marker+spanString(w, parseInline(item.text, Style{Underline: true})))
+			lines = append(lines, item.marker+spanString(w, parseInline(item.text, Style{Underline: true}, Style{}, Style{Reverse: true})))
 		}
 		return strings.Join(lines, "\n")
 	case mdRule:
 		return strings.Repeat(glyphsFor(BorderSingle).horizontal, 8)
 	case mdTable:
 		var lines []string
-		lines = append(lines, spanString(w, emphasize(parseInline(strings.Join(b.header, "  "), Style{Underline: true}), Style{Bold: true})))
+		lines = append(lines, spanString(w, emphasize(parseInline(strings.Join(b.header, "  "), Style{Underline: true}, Style{}, Style{Reverse: true}), Style{Bold: true})))
 		for _, row := range b.rows {
-			lines = append(lines, spanString(w, parseInline(strings.Join(row, "  "), Style{Underline: true})))
+			lines = append(lines, spanString(w, parseInline(strings.Join(row, "  "), Style{Underline: true}, Style{}, Style{Reverse: true})))
 		}
 		return strings.Join(lines, "\n")
 	default:
-		return spanString(w, parseInline(b.text, Style{Underline: true}))
+		return spanString(w, parseInline(b.text, Style{Underline: true}, Style{}, Style{Reverse: true}))
 	}
 }
 

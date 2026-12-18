@@ -143,7 +143,7 @@ func (b *Buffer) drawImageCells(r Rect, img image.Image) {
 // imageBackground returns the color transparent image samples blend into.
 func (b *Buffer) imageBackground() color.NRGBA {
 	dark := b.scheme == ColorSchemeDark
-	c := b.background
+	c := b.currentBackground()
 	if c == ColorReset {
 		c = semanticBackground
 	}

@@ -48,6 +48,7 @@ f.Draw(root)         // draw root into the full screen; paints overlays before r
 f.Rect()             // full-screen Rect (for custom drawing/Dialog placement)
 f.Theme()            // active Theme
 f.Buffer()           // low-level cell drawing escape hatch (grapheme aware)
+buf.PushBackground(bg) / PopBackground() // inherit a background in custom drawing
 f.Keys()             // unconsumed keys: 'q', ' ' or Key constants
 f.ConsumeKey(k)      // widgets mark handled keys
 f.Pastes()           // unconsumed bracketed paste text, never split into keys
@@ -107,10 +108,13 @@ if a.tree.Changed()    { ... }
   (`Ctrl+Z`/`Ctrl+Y`), copy (`Ctrl+Insert`/`Ctrl+Shift+C`), cut (`Ctrl+X`/
   `Shift+Delete`), click-to-place caret, grapheme-aware editing and paste.
   Paste is one undo step.
-- `Button`: `Label`, `Disabled`, `Style`; `Activated`, `Focused`
+- `Button`: `Label`, `Disabled`, `Style`; `Activated`, `Focused`. Draws a padded pill; a Style.BG fills the whole pill and keeps its colors when focused.
 - `Checkbox`: `Label`, `Disabled`, `Style`; `Checked`, `SetChecked`, `Changed`, `Focused`
 - `List`: `Items []ListItem`, `Disabled`, `Style`; `Selected`, `SetSelected`,
-  `Changed`, `Activated`, `Focused`; `ListItem{ID, Text, Style}`
+  `Changed`, `Activated`, `Focused`; `ListItem{ID, Text, Style}`. Optional rich
+  fields make two-line rows: `Spans`, `Prefix`, `PrefixStyle`, `Suffix`,
+  `SuffixStyle`, `Detail`, `DetailStyle`, `DetailSpans`. Rich rows reserve a
+  2-cell gutter, right-align Suffix, inherit selection/hover backgrounds.
 - `Tabs`: `Labels`, `Disabled`, `Style`; `Selected`, `SetSelected`, `Changed`,
   `Activated`, `Focused`. Left/right/Home/End navigate; click selects.
 - `Tree`: `Nodes []TreeNode`, `Indent`, `Disabled`, `Style`; `Selected`,
@@ -122,7 +126,7 @@ if a.tree.Changed()    { ... }
   to a vertical viewport, clamps the offset, scrolls with the wheel while
   hovered, and reveals a newly focused descendant. Metrics support scrollbars.
 - `Text`: `Text`, `Spans []Span`, `Wrap`, `Align`, `Style`; `Span{Text, Style}` renders inline styled runs that wrap and align together
-- `Block`: `Title`, `Border`, `Padding`, `BorderStyle`, `TitleAlign`, `Child`, `Style`; border styles `BorderSingle`, `BorderRounded`, `BorderDouble`, `BorderHeavy`, `BorderASCII`
+- `Block`: `Title`, `Border`, `Padding`, `PaddingX`, `PaddingY`, `BorderStyle`, `TitleAlign`, `TitleStyle`, `Child`, `Style`; border styles `BorderSingle`, `BorderRounded`, `BorderDouble`, `BorderHeavy`, `BorderASCII`. `Style.BG` fills an opaque surface and propagates the background to the border and child tree.
 - `Column`/`Row`: `Gap`, `Children []Widget`
 - `Width(n, w)`, `Height(n, w)`: fix a widget's size
 - `MaxWidth(n, w)`, `MaxHeight(n, w)`: cap a widget's size without growing a child that fits
@@ -181,8 +185,7 @@ if a.tree.Changed()    { ... }
   Label (default `image`) is drawn on top. `Buffer.DrawImage(r, encoded)` does
   the same for custom buffers.
 - `Sparkline{Values, Min, Max, Style}`: compact block-glyph graph
-- `Dialog{Title, Body, BorderStyle, TitleAlign, Style}`: visual modal box
-  (pair with `Frame.Modal` for behavior).
+- `Dialog{Title, Body, Child, Width, Height, Padding, PaddingX, PaddingY, BorderStyle, TitleAlign, Style}`: centered surface modal box with padding 1 by default; `Child` hosts any widget tree instead of `Body`; `Width`/`Height` fix outer size; defaults to `Theme.Surface` (pair with `Frame.Modal` for behavior).
 
 Display widgets are values; zero values work. `Disabled: true` disables
 interactive widgets. Focus is pointer identity; Tab/Shift+Tab cycle focus and
@@ -276,11 +279,19 @@ theme.Background = onyx.LightDark(onyx.Hex("#ffffff"), onyx.Hex("#0d1117"))
 onyx.Run(context.Background(), app, onyx.WithTheme(theme))
 
 // Inside Draw: th := f.Theme()
-// Slots: Title Text Muted Accent Success Warning Danger Border Selection
-//        Background (Color)
+// Slots: Title Text Muted Accent Success Warning Danger Border BorderMuted
+//        Selection Code InlineCode
+//        Background Surface SurfaceAlt (Color)
 ```
 
-`DefaultTheme()` adapts to light/dark terminals. For plain CLI output:
+`DefaultTheme()` adapts to light/dark terminals. `Background` is the page
+canvas; `Surface`/`SurfaceAlt` are panel/card fills; `BorderMuted` quiets
+dividers and zero falls back to `Border`; `Code` styles fenced code (filled
+across the full width) and `InlineCode` styles inline code (zero falls back to
+`Code`). `Buffer.Put` inherits the active
+background (theme background or the top `PushBackground` value) for cells with
+a zero BG, so opaque `Block` surfaces and backgrounds flow through children.
+For plain CLI output:
 `style.Render(text)` and `style.Sprintf(...)` follow stdout.
 `RenderTo`, `SprintfTo`, `LinkTo`, `MarkdownTextTo`, and `ColorEnabled`
 follow the writer. Nil means stdout. An `*os.File` is colored when it is a
@@ -393,7 +404,7 @@ assertions accept `onyx.TestingT`.
 
 - [README.md](README.md) — guide and examples
 - [AGENTS.md](AGENTS.md) — contributor rules and contracts
-- `examples/` — counter, dialog, editor, files, form, concurrency, cli, markdown
+- `examples/` — counter, dialog, editor, files, form, concurrency, cli, markdown, showcase
 
 ## Rules for changes
 

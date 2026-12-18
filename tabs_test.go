@@ -70,7 +70,7 @@ func TestTabsDisabledAndClamp(t *testing.T) {
 	if tabs.Focused() || tabs.Selected() != 1 {
 		t.Fatalf("disabled tabs focused=%v selected=%d", tabs.Focused(), tabs.Selected())
 	}
-	want := f.Theme().Muted
+	want := withBG(f.Theme().Muted, f.Theme().Background)
 	want.Dim = true
 	if got := f.Buffer().Get(0, 0).Style; got != want {
 		t.Errorf("disabled style = %+v, want %+v", got, want)

@@ -62,7 +62,7 @@ func TestListClickWheelDisabledAndIDs(t *testing.T) {
 	if l.Selected() != 1 || l.Focused() {
 		t.Errorf("disabled changed selection or focus")
 	}
-	wantDisabled := f.Theme().Muted
+	wantDisabled := withBG(f.Theme().Muted, f.Theme().Background)
 	wantDisabled.Dim = true
 	if got := f.Buffer().Get(0, 0).Style; got != wantDisabled {
 		t.Errorf("disabled style = %+v", got)
@@ -95,7 +95,7 @@ func TestListSelectedStyle(t *testing.T) {
 	if got := f.Buffer().Get(2, 0).Style; got != wantSel {
 		t.Errorf("selected style = %+v, want %+v", got, wantSel)
 	}
-	wantItem := mergeStyle(f.Theme().Text, Style{Bold: true})
+	wantItem := withBG(mergeStyle(f.Theme().Text, Style{Bold: true}), f.Theme().Background)
 	if got := f.Buffer().Get(0, 1).Style; got != wantItem {
 		t.Errorf("item style = %+v, want %+v", got, wantItem)
 	}
@@ -132,4 +132,77 @@ func TestListChanged(t *testing.T) {
 	if changed {
 		t.Fatal("SetSelected reported Changed")
 	}
+}
+
+func TestListRichRowsPrefixSuffixDetailAndSelection(t *testing.T) {
+	f := NewTestFrame(24, 4)
+	var l List
+	l.HighlightSymbol = "▌"
+	l.Items = []ListItem{
+		{
+			ID: "a", Text: "Fix login bug", Prefix: "●", PrefixStyle: Style{FG: Hex("#3fb950")},
+			Suffix: "2h", Detail: "acme/widget",
+		},
+		{
+			ID: "b", Spans: []Span{
+				{Text: "Add ", Style: Style{Bold: true}},
+				{Text: "dark mode", Style: Style{FG: Hex("#58a6ff")}},
+			},
+			Prefix: "◆", Suffix: "1d", Detail: "acme/widget",
+		},
+	}
+	f.Draw(func(fr *Frame) { l.Draw(fr, NewRect(0, 0, 24, 4)) })
+	// Row 0 is selected, two lines tall with gutter, prefix, suffix and detail.
+	line0 := f.Line(0)
+	line1 := f.Line(1)
+	if got := f.Buffer().Get(0, 0).Sym; got != "▌" {
+		t.Errorf("selection marker = %q", got)
+	}
+	if got := f.Buffer().Get(0, 0).Style.BG; got != f.Theme().Selection.BG {
+		t.Errorf("selection BG = %v", got)
+	}
+	for _, want := range []string{"●", "Fix login bug", "2h"} {
+		if !containsString(line0, want) {
+			t.Errorf("row 0 = %q, missing %q", line0, want)
+		}
+	}
+	if !containsString(line1, "acme/widget") {
+		t.Errorf("row 1 = %q", line1)
+	}
+	if got := f.Buffer().Get(2, 2).Sym; got != "◆" {
+		t.Errorf("unselected prefix = %q at row 2", got)
+	}
+	if cell := f.Buffer().Get(4, 2); !cell.Style.Bold {
+		t.Errorf("first span should be bold: %+v", cell.Style)
+	}
+	if got := f.Buffer().Get(8, 2).Style.FG; got != Hex("#58a6ff") {
+		t.Errorf("span FG = %v", got)
+	}
+	if got := f.Buffer().Get(8, 2).Style.Bold; got {
+		t.Errorf("span bold should not bleed")
+	}
+	// Moving down selects the rich item and scrolls both lines into view.
+	f.Press(KeyDown)
+	f.Draw(func(fr *Frame) { l.Draw(fr, NewRect(0, 0, 24, 4)) })
+	if l.Selected() != 1 {
+		t.Fatalf("selected = %d, want 1", l.Selected())
+	}
+	f.Press(KeyEnter)
+	activated := false
+	f.Draw(func(fr *Frame) {
+		l.Draw(fr, NewRect(0, 0, 24, 4))
+		activated = activated || l.Activated()
+	})
+	if !activated {
+		t.Error("rich item did not activate")
+	}
+}
+
+func containsString(s, sub string) bool {
+	for i := 0; i+len(sub) <= len(s); i++ {
+		if s[i:i+len(sub)] == sub {
+			return true
+		}
+	}
+	return false
 }

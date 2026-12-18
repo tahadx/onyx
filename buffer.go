@@ -27,6 +27,7 @@ type Buffer struct {
 	clips      []Rect
 	scheme     ColorScheme
 	background Color
+	bgStack    []Color
 }
 
 func newBuffer(width, height int) *Buffer {
@@ -52,6 +53,30 @@ func (b *Buffer) clear() {
 		b.cells[i] = Cell{}
 	}
 	b.images = b.images[:0]
+	b.bgStack = b.bgStack[:0]
+}
+
+// PushBackground sets the background inherited by cells drawn with a zero
+// background until the matching PopBackground. Widgets use it to paint opaque
+// surfaces (cards, panels, dialogs) without every child having to repeat the
+// surface color. Pushing ColorReset opts out of inheritance inside the region.
+func (b *Buffer) PushBackground(bg Color) {
+	b.bgStack = append(b.bgStack, bg)
+}
+
+// PopBackground restores the background active before the matching
+// PushBackground.
+func (b *Buffer) PopBackground() {
+	if n := len(b.bgStack); n > 0 {
+		b.bgStack = b.bgStack[:n-1]
+	}
+}
+
+func (b *Buffer) currentBackground() Color {
+	if n := len(b.bgStack); n > 0 {
+		return b.bgStack[n-1]
+	}
+	return b.background
 }
 
 func (b *Buffer) placeImage(r Rect, png []byte) {
@@ -92,6 +117,11 @@ func (b *Buffer) Put(x, y int, c Cell) {
 	}
 	if c.width() == 0 {
 		return
+	}
+	if c.Style.BG == ColorReset {
+		if bg := b.currentBackground(); bg != ColorReset {
+			c.Style.BG = bg
+		}
 	}
 	if c.Style.hasColor() {
 		c.Style = c.Style.resolve(b.scheme == ColorSchemeDark)

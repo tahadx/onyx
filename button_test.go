@@ -38,7 +38,7 @@ func TestButtonDisabledAndStyle(t *testing.T) {
 	if b.Focused() || b.Activated() {
 		t.Fatal("disabled button focused or activated")
 	}
-	wantDisabled := f.Theme().Muted
+	wantDisabled := withBG(f.Theme().Muted, f.Theme().Background)
 	wantDisabled.Dim = true
 	if got := f.Buffer().Get(3, 0).Style; got != wantDisabled {
 		t.Errorf("disabled style = %+v, want %+v", got, wantDisabled)
@@ -47,7 +47,7 @@ func TestButtonDisabledAndStyle(t *testing.T) {
 	f = NewTestFrame(8, 1)
 	b = Button{Label: "ok", Style: Style{FG: Hex("#00ff00")}}
 	f.Draw(func(fr *Frame) { b.Draw(fr, NewRect(0, 0, 8, 1)) })
-	wantFocus := f.Theme().Accent
+	wantFocus := withBG(f.Theme().Accent, f.Theme().Background)
 	wantFocus.Bold = true
 	if got := f.Buffer().Get(3, 0).Style; got != wantFocus {
 		t.Errorf("focused style = %+v, want %+v", got, wantFocus)

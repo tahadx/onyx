@@ -89,11 +89,19 @@
 // space proportionally, Space expands across leftover space, and Center
 // centers natural or filling widgets. Custom widgets with a natural size
 // implement Measurer and return a Size. Block borders support several glyph
-// styles and title alignment. Styling is theme-driven: a zero Style resolves
-// through the frame theme, and Style fields are plain overrides, including
-// adaptive Color values from LightDark. Text.Spans renders inline styled runs
-// that wrap together. Under NO_COLOR the TUI drops color but keeps text
-// attributes and focus/selection weight.
+// styles, title alignment, per-axis padding, title styling and opaque
+// surfaces: setting Block.Style.BG fills the block and propagates that
+// background to every child. Dialog accepts a Child widget tree with optional
+// Width/Height/Padding and paints on Theme.Surface by default. Lists support
+// rich two-line rows with Spans, Prefix, right-aligned Suffix and muted Detail.
+// Styling is theme-driven: a zero Style resolves through the frame theme, and
+// Style fields are plain overrides, including adaptive Color values from
+// LightDark. Theme adds Surface, SurfaceAlt, BorderMuted, Code and InlineCode
+// alongside the original slots, and Buffer.PushBackground/PopBackground extend
+// background inheritance to custom drawing. Markdown code blocks fill
+// Theme.Code across the full width and inline code uses Theme.InlineCode. Text.Spans renders inline styled runs that wrap together.
+// Under NO_COLOR the TUI drops color but keeps text attributes and
+// focus/selection weight.
 //
 // Focus is pointer identity and clips to the visible viewport. Tab/Shift+Tab
 // cycle focus; clicking focuses the topmost visible widget. SetFocus moves

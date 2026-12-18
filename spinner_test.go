@@ -24,7 +24,7 @@ func TestSpinnerFramesAndStyle(t *testing.T) {
 	f.Draw(func(fr *Frame) {
 		Spinner{Tick: 100 * time.Millisecond, Style: custom}.Draw(fr, NewRect(0, 0, 1, 1))
 	})
-	if got := f.Buffer().Get(0, 0).Style; got != custom {
+	if got := f.Buffer().Get(0, 0).Style; got != withBG(custom, f.Theme().Background) {
 		t.Errorf("custom style = %+v", got)
 	}
 }

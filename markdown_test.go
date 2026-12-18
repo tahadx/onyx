@@ -36,3 +36,26 @@ func TestMarkdownTextLink(t *testing.T) {
 		t.Fatal("markdown split a multi-byte word")
 	}
 }
+
+func TestMarkdownCodeBlocksUseThemeCodeSurface(t *testing.T) {
+	f := NewTestFrame(16, 4)
+	Markdown{Text: "```\ncode\n```"}.Draw(f.Frame, f.Rect())
+	if got := f.Buffer().Get(0, 0).Style.BG; got != f.Theme().Code.BG {
+		t.Errorf("code line BG = %v, want %v", got, f.Theme().Code.BG)
+	}
+	// Code fill spans the full available width, not just the glyphs.
+	if got := f.Buffer().Get(15, 0).Style.BG; got != f.Theme().Code.BG {
+		t.Errorf("code fill BG = %v", got)
+	}
+	if got := f.Buffer().Get(0, 0).Style.FG; got != f.Theme().Code.FG {
+		t.Errorf("code FG = %v, want %v", got, f.Theme().Code.FG)
+	}
+}
+
+func TestMarkdownInlineCodeUsesThemeSlot(t *testing.T) {
+	f := NewTestFrame(12, 1)
+	Markdown{Text: "run `volt`"}.Draw(f.Frame, f.Rect())
+	if got := f.Buffer().Get(4, 0).Style.FG; got != f.Theme().InlineCode.FG {
+		t.Errorf("inline code FG = %v, want %v", got, f.Theme().InlineCode.FG)
+	}
+}

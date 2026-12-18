@@ -55,10 +55,27 @@ func (b *Button) Draw(f *Frame, area Rect) {
 	if area.Height > 1 {
 		y = area.Y + (area.Height-1)/2
 	}
-	x := max(area.X+(area.Width-TextWidth(b.Label))/2, area.X)
 	m := f.Mouse()
 	hovered := m.Known && area.Contains(m.X, m.Y)
 	rest := mergeStyle(f.Theme().Accent, b.Style)
 	st := resolveWidget(f, rest, b.focused, hovered, b.Disabled, false)
-	f.Buffer().PutString(x, y, b.Label, st)
+	if rest.BG != ColorReset && !b.Disabled {
+		// Filled buttons keep their explicit foreground and background when
+		// focused/hovered; use weight and underline as the state cue.
+		st = rest
+		if b.focused || hovered {
+			st.Bold = true
+			st.Underline = true
+		}
+	}
+	// A button is a padded pill: its background (when the style sets one)
+	// spans the two-cell padding around the label.
+	text := " " + b.Label + " "
+	w := min(TextWidth(text), area.Width)
+	x := max(area.X+(area.Width-w)/2, area.X)
+	buf := f.Buffer()
+	if w > 0 {
+		buf.FillRect(Rect{X: x, Y: y, Width: w, Height: 1}, Cell{Sym: " ", Style: st})
+		buf.PutString(x, y, TruncateText(text, w, ""), st)
+	}
 }

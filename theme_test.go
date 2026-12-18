@@ -46,3 +46,24 @@ func TestThemeCustomization(t *testing.T) {
 		t.Errorf("frame theme Accent = %v", got)
 	}
 }
+
+func TestThemeSurfaceAndCodeSlots(t *testing.T) {
+	th := DefaultTheme().resolve(ColorSchemeDark)
+	if th.Surface != Hex("#161b22") || th.SurfaceAlt != Hex("#21262d") {
+		t.Errorf("surfaces = %v %v", th.Surface, th.SurfaceAlt)
+	}
+	if th.BorderMuted.FG != Hex("#30363d") {
+		t.Errorf("BorderMuted = %+v", th.BorderMuted)
+	}
+	if th.Code.BG != Hex("#21262d") || th.Code.FG != th.Text.FG {
+		t.Errorf("Code = %+v", th.Code)
+	}
+	if th.InlineCode.FG != Hex("#d2c36c") {
+		t.Errorf("InlineCode = %+v", th.InlineCode)
+	}
+	// A zero BorderMuted falls back to Border.
+	custom := Theme{Border: Style{FG: Hex("#abcdef")}}
+	if got := custom.borderMutedStyle(); got != custom.Border {
+		t.Errorf("border fallback = %+v", got)
+	}
+}

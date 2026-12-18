@@ -116,6 +116,9 @@ func (in *Input) Draw(f *Frame, area Rect) {
 	buf := f.Buffer()
 	if in.focused {
 		buf.FillRect(Rect{X: area.X, Y: area.Y, Width: area.Width, Height: 1}, Cell{Sym: " ", Style: st})
+	} else if rest.BG != ColorReset {
+		buf.FillRect(Rect{X: area.X, Y: area.Y, Width: area.Width, Height: 1},
+			Cell{Sym: " ", Style: Style{BG: rest.BG}})
 	}
 	if in.text == "" && in.Placeholder != "" {
 		ph := st

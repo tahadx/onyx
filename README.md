@@ -95,7 +95,7 @@ click activates a button, and `q` quits.
 - **Display and charts:** `Progress`, `Spinner`, `Sparkline`, `Chart`,
   `BarChart`, `Canvas`, `Image` (`Image` and `Buffer.DrawImage` queue Kitty
   graphics where supported and always paint a truecolor half-block fallback)
-- **Structure:** `Block`, `Scroll`, `Column`, `Row`, `Space`
+- **Structure:** `Block` (surfaces, borders, padding, titles), `Scroll`, `Column`, `Row`, `Space`
 
 Every interactive widget has `Focused()`, `Disabled`, and `Changed`,
 `Activated`, or `Submitted` as appropriate. Widgets that edit or select keep
@@ -132,17 +132,35 @@ and `Space`. Custom widgets report natural size by implementing `Measurer`
 ## Styling
 
 One theme source: the frame. `Theme` is a plain struct with `Title`, `Text`,
-`Muted`, `Accent`, `Success`, `Warning`, `Danger`, `Border`, `Selection`, and
-`Background`. `Style` is a plain struct too (`FG`, `BG`, `Bold`, `Dim`,
-`Italic`, `Underline`, `Reverse`, `Blink`, `Strike`); a zero `Style` resolves
-through the frame theme.
+`Muted`, `Accent`, `Success`, `Warning`, `Danger`, `Border`, `BorderMuted`,
+`Selection`, `Code`, `InlineCode`, `Background`, `Surface`, and `SurfaceAlt`. `Style` is a
+plain struct too (`FG`, `BG`, `Bold`, `Dim`, `Italic`, `Underline`, `Reverse`,
+`Blink`, `Strike`); a zero `Style` resolves through the frame theme.
 
 ```go
 theme := onyx.DefaultTheme()
 theme.Accent = onyx.Style{FG: onyx.Hex("#00e5a0"), Bold: true}
-theme.Background = onyx.LightDark(onyx.Hex("#ffffff"), onyx.Hex("#0d1117"))
+theme.Surface = onyx.LightDark(onyx.Hex("#ffffff"), onyx.Hex("#161b22"))
+theme.SurfaceAlt = onyx.LightDark(onyx.Hex("#f3f5f8"), onyx.Hex("#21262d"))
+theme.BorderMuted = onyx.Style{FG: onyx.LightDark(onyx.Hex("#d8dee4"), onyx.Hex("#30363d"))}
+theme.Code = onyx.Style{FG: theme.Text.FG, BG: theme.SurfaceAlt}
+theme.Background = onyx.LightDark(onyx.Hex("#f6f8fa"), onyx.Hex("#0d1117"))
 onyx.Run(context.Background(), app, onyx.WithTheme(theme))
 ```
+
+**Surfaces and rich rows.** `Block` sets an opaque card surface with
+`Style: onyx.Style{BG: th.Surface}`; the background propagates to every child
+and border automatically, so text and widgets never need to repeat it. Use
+`PaddingX`, `PaddingY`, and `TitleStyle` for breathing room and quiet card
+headers. `Dialog` now accepts a `Child` widget tree, explicit `Width`/`Height`,
+and `PaddingX`/`PaddingY`, and paints on `Theme.Surface` by default.
+`ListItem` adds optional rich fields — `Prefix`/`PrefixStyle`,
+`Spans`, right-aligned `Suffix`/`SuffixStyle`, and a muted second line
+`Detail`/`DetailSpans` — while simple `ListItem{Text: ...}` rows render as
+before. `Markdown` code blocks fill the full width with `Theme.Code`, inline code uses
+`Theme.InlineCode` (zero falls back to `Code`), and `Theme.BorderMuted` quiets
+quotes and rules. `Buffer.PushBackground` /
+`PopBackground` expose the same background inheritance to custom drawing.
 
 Colors are plain values: `Hex`, `RGB`, `Indexed`, `ColorReset`, and adaptive
 `LightDark`. `NO_COLOR` drops color while keeping bold and reverse; `TERM=dumb`
@@ -208,6 +226,7 @@ Each example is a single small `main.go`:
 - [`concurrency`](examples/concurrency) — background updates through `Post`
 - [`markdown`](examples/markdown) — rendered markdown page
 - [`cli`](examples/cli) — styled plain-text output
+- [`showcase`](examples/showcase) — premium dashboard with surface cards, rich list rows and a dialog with a widget child
 
 Run one with `go run ./examples/<name>`.
 

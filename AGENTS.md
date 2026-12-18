@@ -79,7 +79,9 @@ event structs:
 - `TextArea`: `Text`, `SetText`, `Clear`, `Focused`, `Changed`, `SelectedText`;
   `Wrap` field, selection, undo/redo, copy/cut via `Frame.Copy`
 - `List`: `Items` field (app-owned rows assigned each frame), `Selected`,
-  `SetSelected`, `Focused`, `Changed`, `Activated`
+  `SetSelected`, `Focused`, `Changed`, `Activated`; `ListItem` supports optional
+  rich two-line rows (`Spans`, `Prefix`/`PrefixStyle`, `Suffix`/`SuffixStyle`,
+  `Detail`/`DetailStyle`, `DetailSpans`)
 - `Tabs`: `Labels` field, `Selected`, `SetSelected`, `Focused`, `Changed`,
   `Activated`
 - `Tree`: `Nodes` field, `Selected`, `SelectedID`, `SelectedText`,
@@ -215,16 +217,25 @@ when growing a subsystem rather than bloating `frame.go`.
   another layout/geometry model. Keep layout fields plain (no builder methods
   or chains).
 - `Block` handles its own inner calculation; app code must not need
-  `Inner(rect)` or manual inset math.
+  `Inner(rect)` or manual inset math. `Block` supports `PaddingX`/`PaddingY`
+  overrides, `TitleStyle`, and `Style.BG` opaque surfaces (background is
+  propagated to children). `Dialog` accepts a `Child` widget tree plus
+  `Width`/`Height`/`Padding`/`PaddingX`/`PaddingY` and defaults to one-cell
+  padding and the `Surface` background.
 
 ### Styling
 
 - One theme source: the frame (`WithTheme` / `TestFrame.SetTheme`, read with
   `f.Theme()`). Do not add package-global theme state or style helpers.
 - `Theme` is a plain struct with exported slots: `Title`, `Text`, `Muted`,
-  `Accent`, `Success`, `Warning`, `Danger`, `Border`, `Selection`, and
-  `Background` (a `Color`). Customize by assigning fields; do not add a
-  builder chain of `With*` methods.
+  `Accent`, `Success`, `Warning`, `Danger`, `Border`, `BorderMuted`,
+  `Selection`, `Code`, `InlineCode`, and `Color` slots `Background`, `Surface`, and
+  `SurfaceAlt`. Customize by assigning fields; do not add a builder chain of
+  `With*` methods. Zero `BorderMuted` falls back to `Border`; zero surfaces
+  stay transparent. `Buffer.Put` inherits the active background (theme
+  `Background` or the top `Buffer.PushBackground`) for cells with zero BG.
+  `Block.Style.BG` fills a surface and pushes that background for its border
+  and child; `Dialog` defaults to `Theme.Surface`.
 - `Style` is a plain struct with exported color/modifier fields: `FG`, `BG`,
   `Bold`, `Dim`, `Italic`, `Underline`, `Reverse`, `Blink`, `Strike`. Colors are plain values and
   `LightDark` returns an adaptive `Color` usable in any Style or Theme field.

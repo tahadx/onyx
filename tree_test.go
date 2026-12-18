@@ -70,7 +70,7 @@ func TestTreeDisabledAndScroll(t *testing.T) {
 	if tree.Focused() {
 		t.Fatal("disabled tree focused")
 	}
-	want := f.Theme().Muted
+	want := withBG(f.Theme().Muted, f.Theme().Background)
 	want.Dim = true
 	if got := f.Buffer().Get(0, 0).Style; got != want {
 		t.Errorf("disabled style = %+v, want %+v", got, want)

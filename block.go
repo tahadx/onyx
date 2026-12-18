@@ -57,9 +57,14 @@ func glyphsFor(style BorderStyle) borderGlyphs {
 	}
 }
 
-// Block wraps one child with an optional box border, title, and padding. It is
-// the decoration primitive: any widget can be framed without knowing about
-// borders.
+// Block wraps one child with an optional box border, title, padding, and
+// surface. It is the decoration primitive: any widget can be framed or placed
+// on an opaque panel without knowing about borders or backgrounds.
+//
+// Setting Style.BG fills the block rectangle with that surface color and
+// children inherit it automatically. Style otherwise overrides the frame
+// theme's Border slot. PaddingX and PaddingY, when positive, override Padding
+// per axis. TitleStyle overrides the border style for the title text.
 type Block struct {
 	Title   string
 	Border  Border
@@ -69,12 +74,26 @@ type Block struct {
 	BorderStyle BorderStyle
 	// TitleAlign positions the title along the top border; zero is left.
 	TitleAlign Alignment
-	// Style overrides the frame theme's Border slot.
+	// Style overrides the frame theme's Border slot; Style.BG also paints and
+	// propagates an opaque surface background.
 	Style Style
+	// PaddingX and PaddingY override Padding horizontally or vertically when
+	// greater than zero.
+	PaddingX int
+	PaddingY int
+	// TitleStyle overrides the style of the title text only.
+	TitleStyle Style
 }
 
 func (b Block) insets() (left, right, top, bottom int) {
-	left, right, top, bottom = b.Padding, b.Padding, b.Padding, b.Padding
+	padX, padY := b.Padding, b.Padding
+	if b.PaddingX > 0 {
+		padX = b.PaddingX
+	}
+	if b.PaddingY > 0 {
+		padY = b.PaddingY
+	}
+	left, right, top, bottom = padX, padX, padY, padY
 	if b.Border&BorderLeft != 0 {
 		left++
 	}
@@ -113,23 +132,28 @@ func (b Block) measure(maxW, maxH int) metrics {
 	}
 }
 
-// Draw draws the border and title into area, then passes the padded interior
-// to Child.
+// Draw draws the surface, border, and title into area, then passes the padded
+// interior to Child.
 func (b Block) Draw(f *Frame, area Rect) {
 	if area.Width <= 0 || area.Height <= 0 {
 		return
 	}
 	buf := f.Buffer()
 	st := mergeStyle(f.Theme().Border, b.Style)
+	if b.Style.BG != ColorReset {
+		buf.FillRect(area, Cell{Sym: " ", Style: Style{BG: b.Style.BG}})
+		buf.PushBackground(b.Style.BG)
+		defer buf.PopBackground()
+	}
 	if b.Border != BorderNone && area.Width >= 2 && area.Height >= 2 {
-		drawBorder(buf, area, b.Border, b.Title, b.TitleAlign, glyphsFor(b.BorderStyle), st)
+		drawBorder(buf, area, b.Border, b.Title, b.TitleAlign, glyphsFor(b.BorderStyle), st, b.TitleStyle)
 	}
 	if b.Child != nil {
 		drawClipped(f, b.Child, b.inner(area))
 	}
 }
 
-func drawBorder(buf *Buffer, area Rect, border Border, title string, titleAlign Alignment, glyphs borderGlyphs, st Style) {
+func drawBorder(buf *Buffer, area Rect, border Border, title string, titleAlign Alignment, glyphs borderGlyphs, st, titleStyle Style) {
 	top := border&BorderTop != 0
 	bottom := border&BorderBottom != 0
 	left := border&BorderLeft != 0
@@ -165,7 +189,7 @@ func drawBorder(buf *Buffer, area Rect, border Border, title string, titleAlign 
 			case AlignRight:
 				tx = start + innerW - tw
 			}
-			buf.PutString(tx, area.Y, text, st)
+			buf.PutString(tx, area.Y, text, mergeStyle(st, titleStyle))
 		}
 	}
 	if bottom {

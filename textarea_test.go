@@ -151,7 +151,7 @@ func TestTextAreaPlaceholderDisabledAndFill(t *testing.T) {
 	if ta.Focused() {
 		t.Error("disabled text area focused")
 	}
-	want := f.Theme().Muted
+	want := withBG(f.Theme().Muted, f.Theme().Background)
 	want.Dim = true
 	if got := f.Buffer().Get(0, 1).Style; got != want {
 		t.Errorf("disabled style = %+v, want %+v", got, want)

@@ -116,6 +116,7 @@ type styledCluster struct {
 type richLine struct {
 	clusters []styledCluster
 	width    int
+	fillBG   Color
 }
 
 // richClusters flattens Spans into styled grapheme clusters. Newlines become
