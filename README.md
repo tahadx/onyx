@@ -206,6 +206,7 @@ Each example is a single small `main.go`:
 - [`editor`](examples/editor) — multiline `TextArea`
 - [`concurrency`](examples/concurrency) — background updates through `Post`
 - [`markdown`](examples/markdown) — rendered markdown page
+- [`singularity`](examples/singularity) — animated black hole drawn into `Frame.Buffer`
 - [`cli`](examples/cli) — styled plain-text output
 
 Run one with `go run ./examples/<name>`.

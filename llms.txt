@@ -390,7 +390,7 @@ assertions accept `onyx.TestingT`.
 
 - [README.md](README.md) — guide and examples
 - [AGENTS.md](AGENTS.md) — contributor rules and contracts
-- `examples/` — counter, dialog, editor, files, form, concurrency, cli, markdown
+- `examples/` — counter, dialog, editor, files, form, concurrency, singularity, cli, markdown
 
 ## Rules for changes
 
