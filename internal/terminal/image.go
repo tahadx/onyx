@@ -31,7 +31,7 @@ func (s *Screen) appendImages(dst []byte) []byte {
 	}
 	seen := make(map[uint32]struct{}, len(s.images))
 	for _, p := range s.images {
-		id := pngID(p.png)
+		id := placementImageID(p)
 		seen[id] = struct{}{}
 		if _, ok := s.sent[id]; !ok {
 			dst = appendKittyTransmit(dst, id, p.png)
@@ -69,6 +69,33 @@ func (s *Screen) deleteMissing(dst []byte, seen map[uint32]struct{}) []byte {
 func pngID(png []byte) uint32 {
 	h := fnv.New32a()
 	_, _ = h.Write(png)
+	id := h.Sum32()
+	if id == 0 {
+		return 1
+	}
+	return id
+}
+
+// placementImageID gives each placement of a picture its own image id (the
+// same PNG placed at several cells would otherwise share one placement and
+// overwrite itself). The id stays stable while the placement does not move,
+// so repeated frames reuse the transmitted image; when a placement disappears
+// the existing deleteMissing path frees it.
+func placementImageID(p imagePlace) uint32 {
+	h := fnv.New32a()
+	_, _ = h.Write(p.png)
+	var meta [16]byte
+	put := func(off, v int) {
+		meta[off] = byte(v >> 24)
+		meta[off+1] = byte(v >> 16)
+		meta[off+2] = byte(v >> 8)
+		meta[off+3] = byte(v)
+	}
+	put(0, p.x)
+	put(4, p.y)
+	put(8, p.w)
+	put(12, p.h)
+	_, _ = h.Write(meta[:])
 	id := h.Sum32()
 	if id == 0 {
 		return 1
@@ -116,7 +143,7 @@ func appendKittyTransmit(dst []byte, id uint32, png []byte) []byte {
 }
 
 func appendKittyPlace(dst []byte, id uint32, w, h int) []byte {
-	params := append([]byte{}, "a=p,q=2,i="...)
+	params := append([]byte{}, "a=p,q=2,z=1,i="...)
 	params = strconv.AppendUint(params, uint64(id), 10)
 	params = append(params, ",c="...)
 	params = strconv.AppendInt(params, int64(w), 10)

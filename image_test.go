@@ -42,6 +42,13 @@ func TestEncodePNGRoundTrip(t *testing.T) {
 }
 
 func TestImageDrawsHalfBlockFallback(t *testing.T) {
+	t.Setenv("TERM_PROGRAM", "xterm")
+	t.Setenv("TERM", "xterm-256color")
+	t.Setenv("KITTY_WINDOW_ID", "")
+	t.Setenv("WEZTERM_PANE", "")
+	t.Setenv("GHOSTTY_RESOURCES_DIR", "")
+	t.Setenv("TMUX", "")
+	t.Setenv("STY", "")
 	// 2x2 image: red/green top row, blue/yellow bottom row.
 	png := encodePNG(2, 2, []byte{
 		255, 0, 0, 255, 0, 255, 0, 255,
@@ -60,6 +67,23 @@ func TestImageDrawsHalfBlockFallback(t *testing.T) {
 	r, g, b, ok = cell.Style.BG.channels()
 	if !ok || r != 0 || g != 0 || b != 255 {
 		t.Fatalf("bottom-left bg = %d,%d,%d ok=%v", r, g, b, ok)
+	}
+	if len(f.Buffer().images) != 1 {
+		t.Fatalf("kitty placement missing: %+v", f.Buffer().images)
+	}
+}
+
+func TestImageKeepsHalfBlockFallbackWithKitty(t *testing.T) {
+	png := encodePNG(2, 2, []byte{
+		255, 0, 0, 255, 0, 255, 0, 255,
+		0, 0, 255, 255, 255, 255, 0, 255,
+	})
+	f := NewTestFrame(4, 2)
+	f.Buffer().DrawImage(Rect{X: 0, Y: 0, Width: 2, Height: 1}, png)
+	// The low-quality cell image is always present underneath, while the
+	// sharp Kitty placement is queued above it.
+	if cell := f.Buffer().Get(0, 0); cell.Sym != "▀" {
+		t.Fatalf("half-block fallback missing, symbol=%q", cell.Sym)
 	}
 	if len(f.Buffer().images) != 1 {
 		t.Fatalf("kitty placement missing: %+v", f.Buffer().images)

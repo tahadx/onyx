@@ -68,6 +68,9 @@ func (b *Buffer) DrawImage(r Rect, png []byte) {
 		return
 	}
 	b.placeImage(r, png)
+	// Always paint the truecolor half-block cells as a low-quality image. On
+	// Kitty-graphics terminals the placement above (z=1) covers them with the
+	// sharp picture; elsewhere this fallback is the picture itself.
 	img := decodeImage(png)
 	if img == nil {
 		return
