@@ -56,6 +56,9 @@ func (s *fakeScreen) Suspend() error {
 func (s *fakeScreen) Resume() (int, int, error) {
 	s.suspended = false
 	s.resumes++
+	// Leaving another program's screen clears the terminal, like switching
+	// back to the alternate screen does on a real terminal.
+	clear(s.content)
 	return 20, 2, nil
 }
 func (s *fakeScreen) Interrupt() {
@@ -339,6 +342,40 @@ func TestSuspendRestoresAroundFunc(t *testing.T) {
 	}
 	if !ran || !during || screen.suspended || screen.suspends != 1 || screen.resumes != 1 || !screen.fini {
 		t.Fatalf("ran=%v during=%v suspended=%v suspends=%d resumes=%d fini=%v", ran, during, screen.suspended, screen.suspends, screen.resumes, screen.fini)
+	}
+}
+
+func TestSuspendResumeRepaintsUnchangedFrame(t *testing.T) {
+	screen := newFakeScreen(terminal.Event{Kind: terminal.KindKey, Key: terminal.Key('e')})
+	old := newScreen
+	newScreen = func(bool, *os.File, *os.File, MouseMode) (screenBackend, error) { return screen, nil }
+	defer func() { newScreen = old }()
+
+	err := Run(context.Background(), DrawFunc(func(f *Frame) {
+		Text{Text: "ok"}.Draw(f, f.Rect())
+		for _, k := range f.Keys() {
+			switch k {
+			case 'e':
+				f.Suspend(func() error {
+					screen.events <- terminal.Event{Kind: terminal.KindKey, Key: terminal.Key('q')}
+					return nil
+				})
+			case 'q':
+				f.Quit()
+			}
+		}
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if screen.suspends != 1 || screen.resumes != 1 {
+		t.Fatalf("suspends=%d resumes=%d", screen.suspends, screen.resumes)
+	}
+	if got := screen.content[[2]int{0, 0}]; got != "o" {
+		t.Fatalf("frame was not repainted after resume: cell=%q", got)
+	}
+	if got := screen.content[[2]int{1, 0}]; got != "k" {
+		t.Fatalf("frame was not repainted after resume: cell=%q", got)
 	}
 }
 

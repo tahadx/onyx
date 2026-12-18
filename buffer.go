@@ -56,6 +56,17 @@ func (b *Buffer) clear() {
 	b.bgStack = b.bgStack[:0]
 }
 
+// invalidate discards the previous-frame cache so the next present writes
+// every cell. Used after the terminal was restored from another program.
+func (b *Buffer) invalidate() {
+	if b == nil {
+		return
+	}
+	b.area = Rect{}
+	b.cells = nil
+	b.images = b.images[:0]
+}
+
 // PushBackground sets the background inherited by cells drawn with a zero
 // background until the matching PopBackground. Widgets use it to paint opaque
 // surfaces (cards, panels, dialogs) without every child having to repeat the

@@ -30,5 +30,6 @@ func (t *engine) jobControlSuspend(ch chan os.Signal) error {
 	signal.Notify(ch, syscall.SIGTSTP)
 	w, h, err := t.screen.Resume()
 	t.resize(w, h)
+	t.forceRepaint()
 	return err
 }

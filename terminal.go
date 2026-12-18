@@ -494,6 +494,7 @@ func (t *engine) suspend(fn func() error) (err error) {
 		}
 		w, h, _ := t.screen.Resume()
 		t.resize(w, h)
+		t.forceRepaint()
 	}()
 	if fn != nil {
 		err = fn()
@@ -501,6 +502,7 @@ func (t *engine) suspend(fn func() error) (err error) {
 	w, h, rerr := t.screen.Resume()
 	resumed = true
 	t.resize(w, h)
+	t.forceRepaint()
 	if err != nil {
 		return err
 	}
@@ -514,6 +516,14 @@ func (t *engine) resize(w, h int) {
 		return
 	}
 	t.buf.resize(w, h)
+	t.screen.Sync()
+}
+
+// forceRepaint drops the diff baseline after the terminal was restored from
+// a suspended/child program, so the next frame repaints every cell instead of
+// leaving the cleared alternate screen blank.
+func (t *engine) forceRepaint() {
+	t.prev.invalidate()
 	t.screen.Sync()
 }
 
