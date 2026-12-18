@@ -226,7 +226,6 @@ Each example is a single small `main.go`:
 - [`concurrency`](examples/concurrency) — background updates through `Post`
 - [`markdown`](examples/markdown) — rendered markdown page
 - [`cli`](examples/cli) — styled plain-text output
-- [`showcase`](examples/showcase) — premium dashboard with surface cards, rich list rows and a dialog with a widget child
 
 Run one with `go run ./examples/<name>`.
 
