@@ -66,16 +66,6 @@ func (s *Screen) deleteMissing(dst []byte, seen map[uint32]struct{}) []byte {
 	return dst
 }
 
-func pngID(png []byte) uint32 {
-	h := fnv.New32a()
-	_, _ = h.Write(png)
-	id := h.Sum32()
-	if id == 0 {
-		return 1
-	}
-	return id
-}
-
 // placementImageID gives each placement of a picture its own image id (the
 // same PNG placed at several cells would otherwise share one placement and
 // overwrite itself). The id stays stable while the placement does not move,
@@ -84,18 +74,16 @@ func pngID(png []byte) uint32 {
 func placementImageID(p imagePlace) uint32 {
 	h := fnv.New32a()
 	_, _ = h.Write(p.png)
-	var meta [16]byte
-	put := func(off, v int) {
-		meta[off] = byte(v >> 24)
-		meta[off+1] = byte(v >> 16)
-		meta[off+2] = byte(v >> 8)
-		meta[off+3] = byte(v)
-	}
-	put(0, p.x)
-	put(4, p.y)
-	put(8, p.w)
-	put(12, p.h)
-	_, _ = h.Write(meta[:])
+	var meta [80]byte
+	b := meta[:0]
+	b = strconv.AppendInt(b, int64(p.x), 10)
+	b = append(b, ',')
+	b = strconv.AppendInt(b, int64(p.y), 10)
+	b = append(b, ',')
+	b = strconv.AppendInt(b, int64(p.w), 10)
+	b = append(b, ',')
+	b = strconv.AppendInt(b, int64(p.h), 10)
+	_, _ = h.Write(b)
 	id := h.Sum32()
 	if id == 0 {
 		return 1

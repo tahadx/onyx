@@ -175,9 +175,11 @@ if a.tree.Changed()    { ... }
 - `Canvas{Points []CanvasPoint, Lines []CanvasLine, Style}`: braille plot.
   Coordinates are 0..1 with Y up. Not a pixel framebuffer.
   `CanvasPoint{X, Y, Style}`, `CanvasLine{X0, Y0, X1, Y1, Style}`.
-- `Image{PNG, RGBA, PixelWidth, PixelHeight, Label, Style}`: Kitty graphics
-  placement from PNG bytes, or from RGBA encoded as PNG. Label (default
-  `image`) is always drawn for terminals that ignore the protocol.
+- `Image{PNG, RGBA, PixelWidth, PixelHeight, Label, Style}`: draws encoded
+  PNG/JPEG/GIF bytes (or RGBA encoded as PNG) with a Kitty graphics placement
+  where supported and a truecolor half-block cell fallback everywhere else.
+  Label (default `image`) is drawn on top. `Buffer.DrawImage(r, encoded)` does
+  the same for custom buffers.
 - `Sparkline{Values, Min, Max, Style}`: compact block-glyph graph
 - `Dialog{Title, Body, BorderStyle, TitleAlign, Style}`: visual modal box
   (pair with `Frame.Modal` for behavior).
@@ -294,8 +296,9 @@ styled line is reset. `Link(url, text)` is an OSC 8 hyperlink, omitted when
 color is off or the url contains ESC, BEL, or a newline.
 
 Terminal frames flush inside synchronized output (DEC 2026). Images use the
-Kitty graphics protocol: transmit a PNG once per id, place it, delete ids that
-leave the frame, and delete them again on shutdown.
+Kitty graphics protocol with one id per placement: transmit a PNG once, place
+it above the half-block fallback cells, delete ids that leave the frame, and
+delete them again on shutdown.
 
 Experimental: `onyx.Version` is `0.1.0`. The exported API may break before
 1.0.0. Requires Go 1.24 or newer.
@@ -390,7 +393,7 @@ assertions accept `onyx.TestingT`.
 
 - [README.md](README.md) — guide and examples
 - [AGENTS.md](AGENTS.md) — contributor rules and contracts
-- `examples/` — counter, dialog, editor, files, form, concurrency, singularity, cli, markdown
+- `examples/` — counter, dialog, editor, files, form, concurrency, cli, markdown
 
 ## Rules for changes
 

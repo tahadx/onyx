@@ -153,6 +153,7 @@ func (f *Frame) drawPass(draw DrawFunc) {
 	f.mouse = f.mouseForLayer(f.baseMouse, 0)
 	f.applyFocus()
 	f.cursorVisible = false
+	f.buf.background = f.theme.Background
 	f.buf.clear()
 	if f.theme.Background != ColorReset {
 		f.buf.Fill(Cell{Sym: " ", Style: Style{BG: f.theme.Background}})

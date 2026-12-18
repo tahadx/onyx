@@ -11,8 +11,9 @@ import (
 	"sync"
 )
 
-// Image draws a picture in its rectangle. PNG is the encoded image. When PNG
-// is empty, RGBA and PixelWidth/PixelHeight are encoded as a PNG.
+// Image draws a picture in its rectangle. PNG is the encoded image (PNG, JPEG
+// or GIF). When PNG is empty, RGBA and PixelWidth/PixelHeight are encoded as a
+// PNG.
 //
 // Terminals that support the Kitty graphics protocol show the picture over
 // the cells. Every terminal also gets a truecolor half-block rendering in the
@@ -78,22 +79,42 @@ func (b *Buffer) DrawImage(r Rect, png []byte) {
 	b.drawImageCells(r, img)
 }
 
+const decodedImageCacheLimit = 32
+
 type decodedImageEntry struct {
+	key [32]byte
 	img image.Image
 }
 
-var decodedImageCache sync.Map // [32]byte -> *decodedImageEntry
+var decodedImageCache struct {
+	mu      sync.Mutex
+	entries []decodedImageEntry
+}
 
 func decodeImage(data []byte) image.Image {
 	key := sha256.Sum256(data)
-	if v, ok := decodedImageCache.Load(key); ok {
-		return v.(*decodedImageEntry).img
+	decodedImageCache.mu.Lock()
+	for _, e := range decodedImageCache.entries {
+		if e.key == key {
+			img := e.img
+			decodedImageCache.mu.Unlock()
+			return img
+		}
 	}
+	decodedImageCache.mu.Unlock()
+
 	img, _, err := image.Decode(bytes.NewReader(data))
 	if err != nil || img == nil {
 		return nil
 	}
-	decodedImageCache.Store(key, &decodedImageEntry{img: img})
+
+	decodedImageCache.mu.Lock()
+	if len(decodedImageCache.entries) >= decodedImageCacheLimit {
+		copy(decodedImageCache.entries, decodedImageCache.entries[1:])
+		decodedImageCache.entries = decodedImageCache.entries[:decodedImageCacheLimit-1]
+	}
+	decodedImageCache.entries = append(decodedImageCache.entries, decodedImageEntry{key: key, img: img})
+	decodedImageCache.mu.Unlock()
 	return img
 }
 
@@ -106,21 +127,31 @@ func (b *Buffer) drawImageCells(r Rect, img image.Image) {
 	if iw <= 0 || ih <= 0 || r.Width <= 0 || r.Height <= 0 {
 		return
 	}
-	// Estimate the terminal background for transparent pixels.
-	bg := color.NRGBA{R: 13, G: 17, B: 23, A: 255}
-	if b.scheme != ColorSchemeDark {
-		bg = color.NRGBA{R: 255, G: 255, B: 255, A: 255}
-	}
+	bg := b.imageBackground()
 	cols, rows := r.Width, r.Height
 	pixelsH := rows * 2
-	for cy := 0; cy < rows; cy++ {
-		for cx := 0; cx < cols; cx++ {
+	for cy := range rows {
+		for cx := range cols {
 			top := sampleImage(img, bounds, cx, cols, cy*2, pixelsH, bg)
 			bottom := sampleImage(img, bounds, cx, cols, cy*2+1, pixelsH, bg)
 			style := Style{FG: RGB(top.R, top.G, top.B), BG: RGB(bottom.R, bottom.G, bottom.B)}
 			b.Put(r.X+cx, r.Y+cy, Cell{Sym: "▀", Style: style})
 		}
 	}
+}
+
+// imageBackground returns the color transparent image samples blend into.
+func (b *Buffer) imageBackground() color.NRGBA {
+	dark := b.scheme == ColorSchemeDark
+	c := b.background
+	if c == ColorReset {
+		c = semanticBackground
+	}
+	if r, g, bl, ok := c.resolve(dark).channels(); ok {
+		return color.NRGBA{R: r, G: g, B: bl, A: 255}
+	}
+	r, g, bl, _ := semanticBackground.resolve(dark).channels()
+	return color.NRGBA{R: r, G: g, B: bl, A: 255}
 }
 
 // sampleImage averages the source region mapped to one output pixel.
@@ -161,13 +192,12 @@ func sampleImage(img image.Image, bounds image.Rectangle, ox, ow, oy, oh int, bg
 		return bg
 	}
 	cov := sa / (n * 255)
-	out := color.NRGBA{
+	return color.NRGBA{
 		R: clampByte(sr/n + float64(bg.R)*(1-cov)),
 		G: clampByte(sg/n + float64(bg.G)*(1-cov)),
 		B: clampByte(sb/n + float64(bg.B)*(1-cov)),
 		A: 255,
 	}
-	return out
 }
 
 func clampByte(v float64) uint8 {

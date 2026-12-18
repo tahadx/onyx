@@ -73,6 +73,26 @@ func TestImageDrawsHalfBlockFallback(t *testing.T) {
 	}
 }
 
+func TestImageFallbackUsesThemeBackground(t *testing.T) {
+	theme := DefaultTheme()
+	theme.Background = RGB(1, 2, 3)
+	f := NewTestFrame(4, 2)
+	f.SetTheme(theme)
+	png := encodePNG(1, 1, []byte{0, 0, 0, 0})
+	f.Draw(func(f *Frame) {
+		f.Buffer().DrawImage(Rect{X: 0, Y: 0, Width: 1, Height: 1}, png)
+	})
+	cell := f.Buffer().Get(0, 0)
+	r, g, b, ok := cell.Style.FG.channels()
+	if !ok || r != 1 || g != 2 || b != 3 {
+		t.Fatalf("transparent fg = %d,%d,%d ok=%v", r, g, b, ok)
+	}
+	r, g, b, ok = cell.Style.BG.channels()
+	if !ok || r != 1 || g != 2 || b != 3 {
+		t.Fatalf("transparent bg = %d,%d,%d ok=%v", r, g, b, ok)
+	}
+}
+
 func TestImageKeepsHalfBlockFallbackWithKitty(t *testing.T) {
 	png := encodePNG(2, 2, []byte{
 		255, 0, 0, 255, 0, 255, 0, 255,

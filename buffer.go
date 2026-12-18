@@ -20,12 +20,13 @@ type cellWriter interface {
 // position and a clipping region. Most applications use widgets, but Buffer is
 // the low-level escape hatch for custom drawing.
 type Buffer struct {
-	area   Rect
-	cells  []Cell
-	images []imagePlace
-	clip   Rect
-	clips  []Rect
-	scheme ColorScheme
+	area       Rect
+	cells      []Cell
+	images     []imagePlace
+	clip       Rect
+	clips      []Rect
+	scheme     ColorScheme
+	background Color
 }
 
 func newBuffer(width, height int) *Buffer {
