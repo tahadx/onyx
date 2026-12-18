@@ -17,6 +17,7 @@ const (
 	KindMouse
 	KindResize
 	KindPaste
+	KindFocus
 )
 
 // Key mirrors the public package's Key. Printable keys carry their rune value,
@@ -139,19 +140,20 @@ const (
 // Moved reports pointer motion. Err carries a terminal error, if any. Text
 // carries a completed bracketed paste when Kind is KindPaste.
 type Event struct {
-	Kind   Kind
-	Key    Key
-	X, Y   int
-	Button Button
-	Down   bool
-	Moved  bool
-	Wheel  int
-	WheelX int
-	Mods   Mod
-	Width  int
-	Height int
-	Text   string
-	Err    error
+	Kind    Kind
+	Key     Key
+	X, Y    int
+	Button  Button
+	Down    bool
+	Moved   bool
+	Wheel   int
+	WheelX  int
+	Mods    Mod
+	Width   int
+	Height  int
+	Text    string
+	Focused bool
+	Err     error
 }
 
 // inputParser turns raw terminal bytes into Events. It is fed arbitrary
@@ -419,6 +421,16 @@ func (p *inputParser) csiEvent(params string, final byte) *Event {
 		return keyEvent(KeyHome | mods)
 	case 'F':
 		return keyEvent(KeyEnd | mods)
+	case 'I':
+		if params == "" {
+			return &Event{Kind: KindFocus, Focused: true}
+		}
+		return nil
+	case 'O':
+		if params == "" {
+			return &Event{Kind: KindFocus}
+		}
+		return nil
 	case 'Z':
 		return keyEvent(KeyTab | keyModShift | mods)
 	case 'P':

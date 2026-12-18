@@ -239,6 +239,10 @@ func (p *Program) Quit() {
 	p.quitOnce.Do(func() { close(p.quit) })
 }
 
+// engine applies an idle-triggered full repaint so external programs or
+// overlays drawing over the terminal are erased by the next frame.
+var idleRepaintAfter = 500 * time.Millisecond
+
 type engine struct {
 	screen screenBackend
 	buf    *Buffer
@@ -314,10 +318,14 @@ func (t *engine) run(parent context.Context, draw DrawFunc) error {
 
 	render := func(pending *[]event) error {
 		hadInput := len(*pending) > 0
+		idle := time.Since(last)
 		frame.events = *pending
-		frame.delta = time.Since(last)
+		frame.delta = idle
 		last = time.Now()
 		frame.elapsed += frame.delta
+		if idle >= idleRepaintAfter {
+			t.prev.invalidate()
+		}
 		frame.quit = false
 		frame.painting = false
 		frame.drawPass(draw)
@@ -476,6 +484,11 @@ func (t *engine) collect(pending *[]event, ev terminal.Event) error {
 		return ev.Err
 	case ev.Kind == terminal.KindResize:
 		t.resize(ev.Width, ev.Height)
+	case ev.Kind == terminal.KindFocus:
+		if ev.Focused {
+			t.forceRepaint()
+		}
+		return nil
 	case ev.Kind == terminal.KindKey && Key(ev.Key) == KeyCtrlC:
 		return errInterrupt
 	}
@@ -524,7 +537,6 @@ func (t *engine) resize(w, h int) {
 // leaving the cleared alternate screen blank.
 func (t *engine) forceRepaint() {
 	t.prev.invalidate()
-	t.screen.Sync()
 }
 
 func (t *engine) poll(events chan<- terminal.Event, done <-chan struct{}) {

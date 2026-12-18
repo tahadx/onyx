@@ -324,6 +324,14 @@ func TestParserExtendedKeysAndMouse(t *testing.T) {
 	}
 }
 
+func TestFocusEvents(t *testing.T) {
+	var p inputParser
+	in := p.feed([]byte("\x1b[I\x1b[O"), false)
+	if len(in) != 2 || in[0].Kind != KindFocus || !in[0].Focused || in[1].Kind != KindFocus || in[1].Focused {
+		t.Fatalf("focus events = %+v", in)
+	}
+}
+
 func TestSeqModesOnMouseModes(t *testing.T) {
 	click := seqModesOn(MouseClick)
 	if !strings.Contains(click, "\x1b[?1002h") || strings.Contains(click, "\x1b[?1003h") {
@@ -334,11 +342,14 @@ func TestSeqModesOnMouseModes(t *testing.T) {
 		t.Errorf("MouseAll modes = %q", all)
 	}
 	off := seqModesOn(MouseOff)
-	if strings.Contains(off, "\x1b[?100") {
+	if strings.Contains(off, "\x1b[?1000h") || strings.Contains(off, "\x1b[?1002h") || strings.Contains(off, "\x1b[?1003h") {
 		t.Errorf("MouseOff enables mouse: %q", off)
 	}
-	if !strings.Contains(seqModesOff, "\x1b[?1002l") {
-		t.Errorf("teardown does not disable 1002: %q", seqModesOff)
+	if !strings.Contains(off, "\x1b[?1004h") {
+		t.Errorf("MouseOff should keep focus reporting: %q", off)
+	}
+	if !strings.Contains(seqModesOff, "\x1b[?1002l") || !strings.Contains(seqModesOff, "\x1b[?1004l") {
+		t.Errorf("teardown does not disable input modes: %q", seqModesOff)
 	}
 }
 

@@ -73,12 +73,12 @@ const (
 
 const (
 	seqEnter    = "\x1b[?1049h\x1b[?25l\x1b[?7l\x1b[2J\x1b[H"
-	seqModesOff = "\x1b[<u\x1b[>4;0m\x1b[?2004l\x1b[?1006l\x1b[?1003l\x1b[?1002l\x1b[?1000l"
+	seqModesOff = "\x1b[<u\x1b[>4;0m\x1b[?2004l\x1b[?1006l\x1b[?1004l\x1b[?1003l\x1b[?1002l\x1b[?1000l"
 	seqLeave    = "\x1b[0m\x1b[?7h\x1b[?25h\x1b[?1049l"
 )
 
 func seqModesOn(mouse MouseMode) string {
-	seq := "\x1b[?2004h\x1b[>1u\x1b[>4;2m"
+	seq := "\x1b[?2004h\x1b[?1004h\x1b[>1u\x1b[>4;2m"
 	switch mouse {
 	case MouseAll:
 		seq += "\x1b[?1003h\x1b[?1006h"

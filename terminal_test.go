@@ -17,6 +17,7 @@ type fakeScreen struct {
 	shown      bool
 	copied     string
 	content    map[[2]int]string
+	writes     int
 	suspended  bool
 	suspends   int
 	resumes    int
@@ -44,6 +45,7 @@ func (s *fakeScreen) SetContent(x, y int, sym string, _ int, _ terminal.Style) {
 		s.content = make(map[[2]int]string)
 	}
 	s.content[[2]int{x, y}] = sym
+	s.writes++
 }
 func (s *fakeScreen) PlaceImage(int, int, int, int, []byte) {}
 func (s *fakeScreen) Show()                                 { s.shown = true }
@@ -342,6 +344,31 @@ func TestSuspendRestoresAroundFunc(t *testing.T) {
 	}
 	if !ran || !during || screen.suspended || screen.suspends != 1 || screen.resumes != 1 || !screen.fini {
 		t.Fatalf("ran=%v during=%v suspended=%v suspends=%d resumes=%d fini=%v", ran, during, screen.suspended, screen.suspends, screen.resumes, screen.fini)
+	}
+}
+
+func TestFocusRepaintsUnchangedFrame(t *testing.T) {
+	screen := newFakeScreen(
+		terminal.Event{Kind: terminal.KindFocus, Focused: true},
+		terminal.Event{Kind: terminal.KindKey, Key: terminal.Key('q')},
+	)
+	old := newScreen
+	newScreen = func(bool, *os.File, *os.File, MouseMode) (screenBackend, error) { return screen, nil }
+	defer func() { newScreen = old }()
+
+	err := Run(context.Background(), DrawFunc(func(f *Frame) {
+		Text{Text: "ok"}.Draw(f, f.Rect())
+		for _, k := range f.Keys() {
+			if k == 'q' {
+				f.Quit()
+			}
+		}
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if screen.writes < 42 {
+		t.Fatalf("focus did not repaint the full frame: writes=%d", screen.writes)
 	}
 }
 
