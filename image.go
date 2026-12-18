@@ -1,11 +1,24 @@
 package onyx
 
+import (
+	"bytes"
+	"crypto/sha256"
+	"image"
+	"image/color"
+	_ "image/gif"
+	_ "image/jpeg"
+	_ "image/png"
+	"sync"
+)
+
 // Image draws a picture in its rectangle. PNG is the encoded image. When PNG
 // is empty, RGBA and PixelWidth/PixelHeight are encoded as a PNG.
 //
 // Terminals that support the Kitty graphics protocol show the picture over
-// the cells. Every terminal also draws Label (or "image") so the rectangle
-// stays readable where the protocol is ignored.
+// the cells. Every terminal also gets a truecolor half-block rendering in the
+// cell grid (▀ with foreground/background per pixel pair), so images remain
+// visible on terminals without Kitty graphics support. Label (or "image") is
+// drawn as a caption on top.
 type Image struct {
 	PNG         []byte
 	RGBA        []byte
@@ -30,7 +43,7 @@ func (im Image) Draw(f *Frame, area Rect) {
 		png = encodePNG(im.PixelWidth, im.PixelHeight, im.RGBA)
 	}
 	if len(png) > 0 {
-		f.Buffer().placeImage(area, png)
+		f.Buffer().DrawImage(area, png)
 	}
 	st := mergeStyle(f.Theme().Muted, im.Style)
 	caption := im.caption()
@@ -44,4 +57,122 @@ func (im Image) caption() string {
 		return im.Label
 	}
 	return "image"
+}
+
+// DrawImage draws an encoded image (PNG, JPEG or GIF) in r. It queues the
+// Kitty graphics placement for terminals that support it and always paints a
+// fallback into cells using half blocks. Callers can therefore rely on the
+// picture being visible on every truecolor terminal.
+func (b *Buffer) DrawImage(r Rect, png []byte) {
+	if len(png) == 0 || r.Width <= 0 || r.Height <= 0 {
+		return
+	}
+	b.placeImage(r, png)
+	img := decodeImage(png)
+	if img == nil {
+		return
+	}
+	b.drawImageCells(r, img)
+}
+
+type decodedImageEntry struct {
+	img image.Image
+}
+
+var decodedImageCache sync.Map // [32]byte -> *decodedImageEntry
+
+func decodeImage(data []byte) image.Image {
+	key := sha256.Sum256(data)
+	if v, ok := decodedImageCache.Load(key); ok {
+		return v.(*decodedImageEntry).img
+	}
+	img, _, err := image.Decode(bytes.NewReader(data))
+	if err != nil || img == nil {
+		return nil
+	}
+	decodedImageCache.Store(key, &decodedImageEntry{img: img})
+	return img
+}
+
+// drawImageCells renders img into the cell grid using upper-half-block glyphs.
+// Each cell covers two vertically stacked source samples, so a 2x1 cell avatar
+// is a 2x2 pixel grid and a 10x5 avatar is a 10x10 pixel grid.
+func (b *Buffer) drawImageCells(r Rect, img image.Image) {
+	bounds := img.Bounds()
+	iw, ih := bounds.Dx(), bounds.Dy()
+	if iw <= 0 || ih <= 0 || r.Width <= 0 || r.Height <= 0 {
+		return
+	}
+	// Estimate the terminal background for transparent pixels.
+	bg := color.NRGBA{R: 13, G: 17, B: 23, A: 255}
+	if b.scheme != ColorSchemeDark {
+		bg = color.NRGBA{R: 255, G: 255, B: 255, A: 255}
+	}
+	cols, rows := r.Width, r.Height
+	pixelsH := rows * 2
+	for cy := 0; cy < rows; cy++ {
+		for cx := 0; cx < cols; cx++ {
+			top := sampleImage(img, bounds, cx, cols, cy*2, pixelsH, bg)
+			bottom := sampleImage(img, bounds, cx, cols, cy*2+1, pixelsH, bg)
+			style := Style{FG: RGB(top.R, top.G, top.B), BG: RGB(bottom.R, bottom.G, bottom.B)}
+			b.Put(r.X+cx, r.Y+cy, Cell{Sym: "▀", Style: style})
+		}
+	}
+}
+
+// sampleImage averages the source region mapped to one output pixel.
+func sampleImage(img image.Image, bounds image.Rectangle, ox, ow, oy, oh int, bg color.NRGBA) color.NRGBA {
+	if ow <= 0 || oh <= 0 {
+		return bg
+	}
+	iw, ih := float64(bounds.Dx()), float64(bounds.Dy())
+	x0 := bounds.Min.X + int(float64(ox)*iw/float64(ow))
+	x1 := bounds.Min.X + int(float64(ox+1)*iw/float64(ow))
+	y0 := bounds.Min.Y + int(float64(oy)*ih/float64(oh))
+	y1 := bounds.Min.Y + int(float64(oy+1)*ih/float64(oh))
+	if x1 <= x0 {
+		x1 = x0 + 1
+	}
+	if y1 <= y0 {
+		y1 = y0 + 1
+	}
+	if x1 > bounds.Max.X {
+		x1 = bounds.Max.X
+	}
+	if y1 > bounds.Max.Y {
+		y1 = bounds.Max.Y
+	}
+	var sr, sg, sb, sa, n float64
+	for y := y0; y < y1; y++ {
+		for x := x0; x < x1; x++ {
+			r, g, bl, a := img.At(x, y).RGBA()
+			// RGBA returns alpha-premultiplied 16-bit values; shift to 8-bit.
+			sr += float64(r >> 8)
+			sg += float64(g >> 8)
+			sb += float64(bl >> 8)
+			sa += float64(a >> 8)
+			n++
+		}
+	}
+	if n == 0 {
+		return bg
+	}
+	cov := sa / (n * 255)
+	out := color.NRGBA{
+		R: clampByte(sr/n + float64(bg.R)*(1-cov)),
+		G: clampByte(sg/n + float64(bg.G)*(1-cov)),
+		B: clampByte(sb/n + float64(bg.B)*(1-cov)),
+		A: 255,
+	}
+	return out
+}
+
+func clampByte(v float64) uint8 {
+	if v <= 0 {
+		return 0
+	}
+	if v >= 255 {
+		return 255
+	}
+	return uint8(v + 0.5)
 }

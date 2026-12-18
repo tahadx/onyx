@@ -40,3 +40,28 @@ func TestEncodePNGRoundTrip(t *testing.T) {
 		t.Fatalf("second = %+v", got)
 	}
 }
+
+func TestImageDrawsHalfBlockFallback(t *testing.T) {
+	// 2x2 image: red/green top row, blue/yellow bottom row.
+	png := encodePNG(2, 2, []byte{
+		255, 0, 0, 255, 0, 255, 0, 255,
+		0, 0, 255, 255, 255, 255, 0, 255,
+	})
+	f := NewTestFrame(4, 2)
+	f.Buffer().DrawImage(Rect{X: 0, Y: 0, Width: 2, Height: 1}, png)
+	cell := f.Buffer().Get(0, 0)
+	if cell.Sym != "▀" {
+		t.Fatalf("cell symbol = %q, want half block", cell.Sym)
+	}
+	r, g, b, ok := cell.Style.FG.channels()
+	if !ok || r != 255 || g != 0 || b != 0 {
+		t.Fatalf("top-left fg = %d,%d,%d ok=%v", r, g, b, ok)
+	}
+	r, g, b, ok = cell.Style.BG.channels()
+	if !ok || r != 0 || g != 0 || b != 255 {
+		t.Fatalf("bottom-left bg = %d,%d,%d ok=%v", r, g, b, ok)
+	}
+	if len(f.Buffer().images) != 1 {
+		t.Fatalf("kitty placement missing: %+v", f.Buffer().images)
+	}
+}

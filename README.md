@@ -93,7 +93,8 @@ click activates a button, and `q` quits.
   `Checkbox`, `Radio`, `Dropdown`, `List`, `Tabs`, `Tree`, `Table`, `Menu`,
   `Form`, `FilePicker`, `Dialog`
 - **Display and charts:** `Progress`, `Spinner`, `Sparkline`, `Chart`,
-  `BarChart`, `Canvas`, `Image`
+  `BarChart`, `Canvas`, `Image` (`Image` and `Buffer.DrawImage` queue Kitty
+  graphics where supported and always paint a truecolor half-block fallback)
 - **Structure:** `Block`, `Scroll`, `Column`, `Row`, `Space`
 
 Every interactive widget has `Focused()`, `Disabled`, and `Changed`,
