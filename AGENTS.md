@@ -188,7 +188,7 @@ sync methods.
 
 Keep `Frame` minimal and canonical:
 
-- `Draw`, `Rect`, `Theme`, `Buffer`
+- `Draw`, `Rect`, `Theme`, `SetTheme`, `Buffer`
 - `Keys`, `ConsumeKey`, `Pastes`, `ConsumePastes`
 - `Mouse`, `ConsumeMouse`, `SetCursor`
 - `Copy(text)`

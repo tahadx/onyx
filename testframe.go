@@ -129,7 +129,7 @@ func (tf *TestFrame) Resize(w, h int) {
 // SetTheme replaces the frame theme, resolving adaptive colors for the
 // frame's scheme.
 func (tf *TestFrame) SetTheme(theme Theme) {
-	tf.theme = theme.resolve(tf.buf.scheme)
+	tf.Frame.SetTheme(theme)
 }
 
 // SetColorScheme sets the light/dark scheme used by adaptive colors.

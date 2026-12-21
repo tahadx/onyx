@@ -47,6 +47,17 @@ func TestThemeCustomization(t *testing.T) {
 	}
 }
 
+func TestFrameSetThemeUpdatesBackground(t *testing.T) {
+	f := NewTestFrame(4, 1)
+	f.SetTheme(Theme{Background: Hex("#123456")})
+	if got := f.Theme().Background; got != Hex("#123456") {
+		t.Fatalf("theme Background = %v", got)
+	}
+	if got := f.Buffer().background; got != Hex("#123456") {
+		t.Fatalf("buffer background = %v", got)
+	}
+}
+
 func TestThemeSurfaceAndCodeSlots(t *testing.T) {
 	th := DefaultTheme().resolve(ColorSchemeDark)
 	if th.Surface != Hex("#161b22") || th.SurfaceAlt != Hex("#21262d") {

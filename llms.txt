@@ -47,6 +47,7 @@ Frame methods:
 f.Draw(root)         // draw root into the full screen; paints overlays before returning
 f.Rect()             // full-screen Rect (for custom drawing/Dialog placement)
 f.Theme()            // active Theme
+f.SetTheme(theme)    // replace the theme for this and following frames (live theme changes)
 f.Buffer()           // low-level cell drawing escape hatch (grapheme aware)
 buf.PushBackground(bg) / PopBackground() // inherit a background in custom drawing
 f.Keys()             // unconsumed keys: 'q', ' ' or Key constants

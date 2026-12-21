@@ -70,6 +70,14 @@ func (f *Frame) Theme() Theme {
 	return f.theme
 }
 
+// SetTheme replaces the theme for this and following frames, resolving
+// adaptive colors for the frame's color scheme. Call it from Draw before
+// drawing widgets to follow a live theme change.
+func (f *Frame) SetTheme(theme Theme) {
+	f.theme = theme.resolve(f.buf.scheme)
+	f.buf.background = f.theme.Background
+}
+
 // Buffer returns the frame's off-screen buffer, for custom cell drawing.
 func (f *Frame) Buffer() *Buffer {
 	return f.buf
