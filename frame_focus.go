@@ -93,6 +93,31 @@ func comparableWidget(w Widget) bool {
 	return reflect.TypeOf(w).Comparable()
 }
 
+// FocusFallback marks w as the fallback focus owner for this frame. It takes
+// focus only when no real widget claims it, and keeps focus when a previously
+// focused widget disappears without another focusable widget taking over.
+// Fallback widgets are not part of Tab or mouse traversal and must be
+// comparable and stable across frames.
+func (f *Frame) FocusFallback(w Widget) bool {
+	if w == nil {
+		return false
+	}
+	if !comparableWidget(w) {
+		panic("onyx: FocusFallback widget is not comparable; pass a pointer to the same value every frame")
+	}
+	f.fallback = w
+	if f.focusID == w {
+		f.focusLayer = f.layer
+		return true
+	}
+	if f.focusID == nil && !f.focusLocked {
+		f.focusID = w
+		f.focusLayer = f.layer
+		return true
+	}
+	return false
+}
+
 func (f *Frame) applyFocus() {
 	floor := f.modalFloor
 	keep := f.events[:0]
@@ -175,8 +200,13 @@ func (f *Frame) endFocus() {
 			}
 		}
 		if !found {
-			f.focusID = nil
-			f.focusLayer = 0
+			if f.fallback != nil {
+				f.focusID = f.fallback
+				f.focusLayer = 0
+			} else {
+				f.focusID = nil
+				f.focusLayer = 0
+			}
 		}
 	}
 	var current []Widget

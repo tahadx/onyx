@@ -65,6 +65,7 @@ f.RedrawIn(d)        // request a frame after d (honors WithFPS)
 f.Quit()             // stop the loop cleanly
 f.Painting()         // true only on the extra paint pass (no input)
 f.SetFocus(w)        // focus w before drawing the tree; nil clears focus for this draw
+f.FocusFallback(w)   // keep focus on w when no real widget is focusable (not in Tab/mouse traversal)
 f.Suspend(fn)        // restore the terminal, run fn, resume, and redraw
 f.Overlay(owner, area, paint) // non-modal layer drawn after the tree
 f.Modal(owner, area, paint)   // modal layer: blocks input/focus below, traps Tab

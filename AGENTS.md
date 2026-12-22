@@ -193,7 +193,7 @@ Keep `Frame` minimal and canonical:
 - `Mouse`, `ConsumeMouse`, `SetCursor`
 - `Copy(text)`
 - `Time`, `Redraw`, `RedrawIn`, `Quit`, `Painting`
-- `SetFocus`, `Suspend`
+- `SetFocus`, `FocusFallback`, `Suspend`
 - `Focus(w, area) bool` for widgets
 - `Overlay(owner, area, paint)` and `Modal(owner, area, paint)` layers
 

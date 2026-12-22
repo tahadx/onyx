@@ -26,6 +26,7 @@ type Frame struct {
 	focusID     Widget
 	focusLayer  int
 	focusLocked bool
+	fallback    Widget
 	regions     []focusRegion
 	region2     []focusRegion
 
@@ -152,6 +153,7 @@ func (f *Frame) Draw(w Widget) {
 
 func (f *Frame) drawPass(draw DrawFunc) {
 	f.focusLocked = false
+	f.fallback = nil
 	f.redrawNeeded = false
 	f.overlays = f.overlays[:0]
 	f.currLayers = f.currLayers[:0]

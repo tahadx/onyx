@@ -107,6 +107,35 @@ func (w sliceWidget) Draw(f *Frame, area Rect) {
 	}
 }
 
+type focusFallbackWidget struct{}
+
+func (*focusFallbackWidget) Draw(*Frame, Rect) {}
+
+func TestFocusFallbackKeepsFocus(t *testing.T) {
+	f := NewTestFrame(10, 1)
+	var fallback focusFallbackWidget
+	var got bool
+	f.Draw(func(fr *Frame) { got = fr.FocusFallback(&fallback) })
+	if !got {
+		t.Fatal("fallback should take focus when nothing else is focusable")
+	}
+	f.Draw(func(fr *Frame) { got = fr.FocusFallback(&fallback) })
+	if !got {
+		t.Fatal("fallback should keep focus across frames")
+	}
+
+	var vanished Checkbox
+	vanished.Label = "gone"
+	f.Draw(func(fr *Frame) {
+		fr.SetFocus(&vanished)
+		fr.FocusFallback(&fallback)
+	})
+	f.Draw(func(fr *Frame) { got = fr.FocusFallback(&fallback) })
+	if !got {
+		t.Fatal("focus should land on fallback when the focused widget disappears")
+	}
+}
+
 func TestFocusRestoresWhenWidgetVanishes(t *testing.T) {
 	f := NewTestFrame(20, 1)
 	var a, b Checkbox
