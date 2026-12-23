@@ -9,7 +9,7 @@ terminal backend. Optimize for the simplest idiomatic API: plain
 values, one draw contract, one public package, one theme source, and docs that
 match the code.
 
-The API is experimental. `Version` is `0.1.0` and may break before 1.0.0.
+Version is `0.1.0` and the API may break before 1.0.0.
 Do not publish a release or tag until asked.
 
 ## One package

@@ -1,7 +1,7 @@
 // Package onyx is an idiomatic, immediate-mode TUI framework for Go with a
 // zero-dependency, standard-library terminal backend.
 //
-// The API is experimental. Version is 0.1.0 and may break before 1.0.0.
+// Version is 0.1.0; the API may break before 1.0.0.
 // Style.Render colors CLI text for os.Stdout. RenderTo colors for the writer
 // you pass. A terminal
 // file is colored. A pipe, a file, or any other writer stays plain unless

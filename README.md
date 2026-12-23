@@ -4,7 +4,7 @@ An idiomatic, immediate-mode TUI framework for Go. Zero dependencies, plain
 structs, one draw method, one theme, built-in widgets, and a headless test
 frame.
 
-Experimental: `onyx.Version` is `0.1.0`. The API may change before 1.0.0.
+`onyx.Version` is `0.1.0`. The API may change before 1.0.0.
 Requires Go 1.24 or newer.
 
 ```sh

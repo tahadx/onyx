@@ -313,8 +313,7 @@ Kitty graphics protocol with one id per placement: transmit a PNG once, place
 it above the half-block fallback cells, delete ids that leave the frame, and
 delete them again on shutdown.
 
-Experimental: `onyx.Version` is `0.1.0`. The exported API may break before
-1.0.0. Requires Go 1.24 or newer.
+`onyx.Version` is `0.1.0`. The exported API may break before 1.0.0. Requires Go 1.24 or newer.
 
 ## Keys, paste, and mouse
 
