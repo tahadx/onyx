@@ -56,13 +56,13 @@ func TestTextAreaEditingAndChanged(t *testing.T) {
 	if ta.Text() != ">hello\nworld" {
 		t.Fatalf("backspace = %q", ta.Text())
 	}
-	if got := f.Line(0); got != ">hello" {
+	if got := f.Line(0); got != "▌ >hello" {
 		t.Errorf("line 0 = %q", got)
 	}
-	if got := f.Line(1); got != "world" {
+	if got := f.Line(1); got != "▌ world" {
 		t.Errorf("line 1 = %q", got)
 	}
-	if got := f.Line(2); got != "" {
+	if got := f.Line(2); got != "▌" {
 		t.Errorf("line 2 = %q", got)
 	}
 }
@@ -145,15 +145,15 @@ func TestTextAreaPlaceholderDisabledAndFill(t *testing.T) {
 		Text{Text: "top"}.Draw(fr, NewRect(0, 0, 12, 1))
 		ta.Draw(fr, NewRect(0, 1, 12, 2))
 	})
-	if got := f.Line(1); got != "write here" {
+	if got := f.Line(1); got != "▏ write her" {
 		t.Errorf("placeholder = %q", got)
 	}
 	if ta.Focused() {
 		t.Error("disabled text area focused")
 	}
-	want := withBG(f.Theme().Muted, f.Theme().Background)
+	want := withBG(f.Theme().Muted, f.Theme().SurfaceAlt)
 	want.Dim = true
-	if got := f.Buffer().Get(0, 1).Style; got != want {
+	if got := f.Buffer().Get(2, 1).Style; got != want {
 		t.Errorf("disabled style = %+v, want %+v", got, want)
 	}
 	// A wrapping Column gives a TextArea the leftover height.
@@ -381,11 +381,11 @@ func TestTextAreaDragSelection(t *testing.T) {
 	ta.SetText("hello world")
 	draw := func() { f.Draw(func(fr *Frame) { ta.Draw(fr, area) }) }
 	draw()
-	f.MouseDown(7, 0)
+	f.MouseDown(9, 0)
 	draw()
-	f.MouseMove(2, 0)
+	f.MouseMove(4, 0)
 	draw()
-	f.MouseUp(2, 0)
+	f.MouseUp(4, 0)
 	draw()
 	if got := ta.SelectedText(); got != "llo w" {
 		t.Fatalf("drag selected = %q", got)

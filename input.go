@@ -112,18 +112,21 @@ func (in *Input) Draw(f *Frame, area Rect) {
 		return
 	}
 	rest := mergeStyle(f.Theme().Text, in.Style)
-	st := resolveWidget(f, rest, false, false, in.Disabled, in.focused)
+	st := fieldTextStyle(f, rest, in.Disabled)
+	bg := fieldBackground(f, rest)
+	padL, padR := fieldPadding(area.Width)
+	innerW := max(area.Width-padL-padR, 0)
+	textX := area.X + padL
 	buf := f.Buffer()
-	if in.focused {
-		buf.FillRect(Rect{X: area.X, Y: area.Y, Width: area.Width, Height: 1}, Cell{Sym: " ", Style: st})
-	} else if rest.BG != ColorReset {
-		buf.FillRect(Rect{X: area.X, Y: area.Y, Width: area.Width, Height: 1},
-			Cell{Sym: " ", Style: Style{BG: rest.BG}})
+	fillField(buf, area, bg)
+	drawFieldBar(buf, f, area, bg, in.focused)
+	if area.Width-padL <= 0 || area.Height <= 0 {
+		return
 	}
 	if in.text == "" && in.Placeholder != "" {
 		ph := st
 		ph.Dim = true
-		buf.PutString(area.X, area.Y, TruncateText(in.Placeholder, area.Width, ""), ph)
+		buf.PutString(textX, area.Y, TruncateText(in.Placeholder, innerW, ""), ph)
 		return
 	}
 	clusters := splitGraphemes(in.text)
@@ -134,9 +137,9 @@ func (in *Input) Draw(f *Frame, area Rect) {
 		}
 	}
 	cursor := min(max(in.cursor, 0), len(clusters))
-	view := inputView(clusters, cursor, area.Width)
-	x := area.X
-	for i := view; i < len(clusters) && x < area.X+area.Width; i++ {
+	view := inputView(clusters, cursor, innerW)
+	x := textX
+	for i := view; i < len(clusters) && x < textX+innerW; i++ {
 		cluster := clusters[i]
 		w := TextWidth(cluster)
 		if w == 0 {
@@ -337,9 +340,11 @@ func (in *Input) cursorPos(area Rect) (x, y int, ok bool) {
 		}
 	}
 	cursor := min(max(in.cursor, 0), len(clusters))
-	view := inputView(clusters, cursor, area.Width)
+	padL, padR := fieldPadding(area.Width)
+	innerW := max(area.Width-padL-padR, 0)
+	view := inputView(clusters, cursor, innerW)
 	cell := clustersWidth(clusters[view:cursor])
-	return area.X + min(cell, area.Width-1), area.Y, true
+	return area.X + padL + min(cell, max(innerW-1, 0)), area.Y, true
 }
 
 func inputView(clusters []string, cursor, limit int) int {

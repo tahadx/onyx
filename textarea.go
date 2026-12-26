@@ -112,7 +112,8 @@ func (a *TextArea) Draw(f *Frame, area Rect) {
 	clusters := splitGraphemes(a.text)
 	cursor := min(max(a.cursor, 0), len(clusters))
 	anchor := min(max(a.anchor, -1), len(clusters))
-	rows := textAreaRows(clusters, area.Width, a.Wrap)
+	content := textAreaContent(area)
+	rows := textAreaRows(clusters, content.Width, a.Wrap)
 	maxRow := max(len(rows)-area.Height, 0)
 	a.scrollRow = min(max(a.scrollRow, 0), maxRow)
 	if a.Wrap {
@@ -167,8 +168,8 @@ func (a *TextArea) Draw(f *Frame, area Rect) {
 				if cursorCell < a.scrollCol {
 					a.scrollCol = cursorCell
 				}
-				if cursorCell >= a.scrollCol+area.Width {
-					a.scrollCol = cursorCell - area.Width
+				if cursorCell >= a.scrollCol+content.Width {
+					a.scrollCol = cursorCell - content.Width
 					if col < len(rows[row].clusters) {
 						a.scrollCol++
 					}
@@ -179,14 +180,17 @@ func (a *TextArea) Draw(f *Frame, area Rect) {
 
 	th := f.Theme()
 	rest := mergeStyle(th.Text, a.Style)
-	st := resolveWidget(f, rest, false, false, a.Disabled, false)
+	st := fieldTextStyle(f, rest, a.Disabled)
+	bg := fieldBackground(f, rest)
 	selStyle := mergeStyle(rest, th.Selection)
 	selStyle.Bold = true
 	buf := f.Buffer()
+	fillField(buf, area, bg)
+	drawFieldBar(buf, f, area, bg, a.focused)
 	if a.text == "" && a.Placeholder != "" {
 		ph := st
 		ph.Dim = true
-		buf.PutString(area.X, area.Y, TruncateText(a.Placeholder, area.Width, ""), ph)
+		buf.PutString(content.X, area.Y, TruncateText(a.Placeholder, content.Width, ""), ph)
 	}
 	for screenRow := 0; screenRow < area.Height; screenRow++ {
 		idx := a.scrollRow + screenRow
@@ -211,11 +215,11 @@ func (a *TextArea) Draw(f *Frame, area Rect) {
 					continue
 				}
 			}
-			x := area.X + cell
+			x := content.X + cell
 			if !a.Wrap {
 				x -= a.scrollCol
 			}
-			if x+w > area.X+area.Width {
+			if x+w > content.X+content.Width {
 				break
 			}
 			style := st
@@ -230,14 +234,25 @@ func (a *TextArea) Draw(f *Frame, area Rect) {
 	}
 	if a.focused {
 		screenRow := row - a.scrollRow
-		if screenRow >= 0 && screenRow < area.Height {
-			x := area.X + cursorCell
+		if screenRow >= 0 && screenRow < area.Height && content.Width > 0 {
+			x := content.X + cursorCell
 			if !a.Wrap {
 				x -= a.scrollCol
 			}
-			x = min(max(x, area.X), area.X+area.Width-1)
+			x = min(max(x, content.X), content.X+content.Width-1)
 			f.SetCursor(x, area.Y+screenRow)
 		}
+	}
+}
+
+// textAreaContent returns the inner text area after field padding.
+func textAreaContent(area Rect) Rect {
+	padL, padR := fieldPadding(area.Width)
+	return Rect{
+		X:      area.X + padL,
+		Y:      area.Y,
+		Width:  max(area.Width-padL-padR, 0),
+		Height: area.Height,
 	}
 }
 
@@ -245,7 +260,8 @@ func (a *TextArea) Draw(f *Frame, area Rect) {
 func (a *TextArea) cursorAtMouse(area Rect, rows []textRow, mx, my int) int {
 	y := min(max(my, area.Y), area.Y+area.Height-1)
 	rowIdx := min(max(a.scrollRow+(y-area.Y), 0), len(rows)-1)
-	x := max(mx-area.X, 0)
+	content := textAreaContent(area)
+	x := max(mx-content.X, 0)
 	if !a.Wrap {
 		x += a.scrollCol
 	}
@@ -290,7 +306,7 @@ func (a *TextArea) handleKeys(f *Frame, area Rect) {
 
 	getRows := func() []textRow {
 		if rowsDirty {
-			rows = textAreaRows(clusters, area.Width, a.Wrap)
+			rows = textAreaRows(clusters, textAreaContent(area).Width, a.Wrap)
 			rowsDirty = false
 		}
 		return rows

@@ -29,7 +29,7 @@ func TestInputEditAndSubmit(t *testing.T) {
 		t.Errorf("editing = %q", in.Text())
 	}
 	x, y, ok := f.Cursor()
-	if !ok || x != 3 || y != 0 {
+	if !ok || x != 5 || y != 0 {
 		t.Errorf("cursor = %d,%d,%v", x, y, ok)
 	}
 }
@@ -97,7 +97,7 @@ func TestInputGraphemesAndPaste(t *testing.T) {
 	if in.Text() != "a👨‍👩‍👧e\u0301" {
 		t.Fatalf("text = %q", in.Text())
 	}
-	if x, _, ok := f.Cursor(); !ok || x != 4 {
+	if x, _, ok := f.Cursor(); !ok || x != 6 {
 		t.Errorf("cursor after graphemes = %d,%v", x, ok)
 	}
 	f.Press(KeyBackspace)
@@ -105,7 +105,7 @@ func TestInputGraphemesAndPaste(t *testing.T) {
 	if in.Text() != "a👨‍👩‍👧" {
 		t.Fatalf("after combining backspace = %q", in.Text())
 	}
-	if x, _, ok := f.Cursor(); !ok || x != 3 {
+	if x, _, ok := f.Cursor(); !ok || x != 5 {
 		t.Errorf("cursor after emoji = %d,%v", x, ok)
 	}
 	f.Press(KeyBackspace)
@@ -132,7 +132,7 @@ func TestInputMask(t *testing.T) {
 	in := Input{Mask: '*', Placeholder: "password"}
 	area := NewRect(0, 0, 12, 1)
 	f.Draw(func(fr *Frame) { in.Draw(fr, area) })
-	if got := f.Text(); got != "password" {
+	if got := f.Text(); got != "▌ password" {
 		t.Fatalf("placeholder = %q", got)
 	}
 	f.Type("secret")
@@ -140,10 +140,10 @@ func TestInputMask(t *testing.T) {
 	if in.Text() != "secret" {
 		t.Errorf("stored text = %q", in.Text())
 	}
-	if got := f.Line(0); got != "******" {
+	if got := f.Line(0); got != "▌ ******" {
 		t.Errorf("masked display = %q", got)
 	}
-	if x, _, ok := f.Cursor(); !ok || x != 6 {
+	if x, _, ok := f.Cursor(); !ok || x != 8 {
 		t.Errorf("masked cursor = %d,%v", x, ok)
 	}
 }

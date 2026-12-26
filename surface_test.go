@@ -100,8 +100,8 @@ func TestInputAndButtonSurfaces(t *testing.T) {
 		button.Draw(fr, NewRect(0, 0, 10, 1))
 		input.Draw(fr, NewRect(0, 1, 10, 1))
 	})
-	if got := f.Buffer().Get(9, 1).Style.BG; got != bg {
-		t.Errorf("unfocused input surface BG = %v, want %v", got, bg)
+	if got := f.Buffer().Get(9, 1).Style.BG; got != f.Theme().SurfaceAlt {
+		t.Errorf("unfocused input surface BG = %v, want %v", got, f.Theme().SurfaceAlt)
 	}
 	// Focused filled button keeps its own colors and gains weight/underline.
 	st := f.Buffer().Get(4, 0).Style

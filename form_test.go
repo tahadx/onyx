@@ -170,22 +170,27 @@ func TestFormFocusedFieldShowsBackground(t *testing.T) {
 	}}
 	area := NewRect(0, 0, 20, 5)
 	f.Draw(func(fr *Frame) { fm.Draw(fr, area) })
-	selBG := f.Theme().Selection.BG
-	bg := f.Theme().Background
-	if got := f.Buffer().Get(15, 1).Style.BG; got != selBG {
-		t.Fatalf("focused input background = %v, want %v", got, selBG)
+	fieldBG := f.Theme().SurfaceAlt
+	if got := f.Buffer().Get(15, 1).Style.BG; got != fieldBG {
+		t.Fatalf("focused input background = %v, want %v", got, fieldBG)
 	}
-	if got := f.Buffer().Get(15, 4).Style.BG; got != bg {
-		t.Fatalf("unfocused input background = %v, want %v", got, bg)
+	if got := f.Buffer().Get(15, 4).Style.BG; got != fieldBG {
+		t.Fatalf("unfocused input background = %v, want %v", got, fieldBG)
+	}
+	if got := f.Buffer().Get(0, 1).Sym; got != "▌" {
+		t.Fatalf("focused input spine = %q, want ▌", got)
+	}
+	if got := f.Buffer().Get(0, 4).Sym; got != "▏" {
+		t.Fatalf("unfocused input spine = %q, want ▏", got)
 	}
 
 	f.Press(KeyTab)
 	f.Draw(func(fr *Frame) { fm.Draw(fr, area) })
-	if got := f.Buffer().Get(15, 1).Style.BG; got != bg {
-		t.Fatalf("old field kept background %v, want %v", got, bg)
+	if got := f.Buffer().Get(0, 1).Sym; got != "▏" {
+		t.Fatalf("old field kept focused spine %q", got)
 	}
-	if got := f.Buffer().Get(15, 4).Style.BG; got != selBG {
-		t.Fatalf("new focused input background = %v, want %v", got, selBG)
+	if got := f.Buffer().Get(0, 4).Sym; got != "▌" {
+		t.Fatalf("new focused input spine = %q, want ▌", got)
 	}
 	if got := f.Buffer().Get(0, 3).Style; !got.Bold || got.FG != f.Theme().Accent.FG {
 		t.Fatalf("focused label style = %+v, want accent bold", got)
