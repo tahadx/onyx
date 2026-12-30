@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"image"
 	"image/color"
+	stddraw "image/draw"
 	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
@@ -68,7 +69,6 @@ func (b *Buffer) DrawImage(r Rect, png []byte) {
 	if len(png) == 0 || r.Width <= 0 || r.Height <= 0 {
 		return
 	}
-	b.placeImage(r, png)
 	// Always paint the truecolor half-block cells as a low-quality image. On
 	// Kitty-graphics terminals the placement above (z=1) covers them with the
 	// sharp picture; elsewhere this fallback is the picture itself.
@@ -76,7 +76,70 @@ func (b *Buffer) DrawImage(r Rect, png []byte) {
 	if img == nil {
 		return
 	}
+	vis := r.Intersection(b.clip)
+	if vis.Width <= 0 || vis.Height <= 0 {
+		return
+	}
+	placement := png
+	if vis != r {
+		placement = cropPNGForRect(img, r, vis)
+	}
+	if len(placement) > 0 {
+		b.placeImage(vis, placement)
+	}
 	b.drawImageCells(r, img)
+}
+
+// cropPNGForRect extracts the visible portion of img corresponding to vis
+// inside the full cell rectangle r, so clipped scroll regions never place a
+// Kitty image outside their viewport.
+func cropPNGForRect(img image.Image, full, vis Rect) []byte {
+	bounds := img.Bounds()
+	iw, ih := bounds.Dx(), bounds.Dy()
+	if iw <= 0 || ih <= 0 || full.Width <= 0 || full.Height <= 0 {
+		return nil
+	}
+	x0 := (vis.X - full.X) * iw / full.Width
+	x1 := (vis.X - full.X + vis.Width) * iw / full.Width
+	y0 := (vis.Y - full.Y) * ih / full.Height
+	y1 := (vis.Y - full.Y + vis.Height) * ih / full.Height
+	if x1 <= x0 {
+		x1 = x0 + 1
+	}
+	if y1 <= y0 {
+		y1 = y0 + 1
+	}
+	x0 = min(max(x0, 0), iw-1)
+	y0 = min(max(y0, 0), ih-1)
+	x1 = min(max(x1, x0+1), iw)
+	y1 = min(max(y1, y0+1), ih)
+	sw, sh := x1-x0, y1-y0
+	// Cap very large crops to keep PNG encoding bounded.
+	dw, dh := sw, sh
+	const maxDim = 2048
+	if max(sw, sh) > maxDim {
+		if sw >= sh {
+			dw = maxDim
+			dh = max(sh*dw/sw, 1)
+		} else {
+			dh = maxDim
+			dw = max(sw*dh/sh, 1)
+		}
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, dw, dh))
+	if dw == sw && dh == sh {
+		stddraw.Draw(dst, dst.Bounds(), img, image.Pt(bounds.Min.X+x0, bounds.Min.Y+y0), stddraw.Src)
+	} else {
+		// Nearest-neighbor scale keeps this helper dependency-free.
+		for y := range dh {
+			sy := y0 + y*sh/dh
+			for x := range dw {
+				sx := x0 + x*sw/dw
+				dst.Set(x, y, img.At(bounds.Min.X+sx, bounds.Min.Y+sy))
+			}
+		}
+	}
+	return encodePNG(dw, dh, dst.Pix)
 }
 
 const decodedImageCacheLimit = 32

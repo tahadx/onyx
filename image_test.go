@@ -109,3 +109,27 @@ func TestImageKeepsHalfBlockFallbackWithKitty(t *testing.T) {
 		t.Fatalf("kitty placement missing: %+v", f.Buffer().images)
 	}
 }
+
+func TestDrawImageClipsKittyPlacementToClip(t *testing.T) {
+	f := NewTestFrame(6, 4)
+	raw := encodePNG(4, 4, []byte{
+		255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 0, 255,
+		255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 0, 255,
+		255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 0, 255,
+		255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 0, 255,
+	})
+	buf := f.Buffer()
+	buf.PushClip(Rect{X: 1, Y: 1, Width: 3, Height: 2})
+	buf.DrawImage(Rect{X: 0, Y: 0, Width: 6, Height: 4}, raw)
+	buf.PopClip()
+	if len(buf.images) != 1 {
+		t.Fatalf("placements = %+v", buf.images)
+	}
+	got := Rect{X: buf.images[0].x, Y: buf.images[0].y, Width: buf.images[0].w, Height: buf.images[0].h}
+	if got != (Rect{X: 1, Y: 1, Width: 3, Height: 2}) {
+		t.Fatalf("placement rect = %+v, want clip intersection", got)
+	}
+	if _, err := png.Decode(bytes.NewReader(buf.images[0].png)); err != nil {
+		t.Fatalf("cropped placement is not PNG: %v", err)
+	}
+}
