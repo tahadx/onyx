@@ -162,10 +162,7 @@ func (s *Scroll) drawScrollbar(f *Frame, area Rect, maxOffset int) {
 	const steps = 8
 	h := area.Height
 	subH := h * steps
-	thumbSub := max(subH*h/(h+maxOffset), steps)
-	if thumbSub > subH {
-		thumbSub = subH
-	}
+	thumbSub := min(max(subH*h/(h+maxOffset), steps), subH)
 	maxTop := subH - thumbSub
 	topSub := 0
 	if maxTop > 0 {
