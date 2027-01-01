@@ -198,6 +198,25 @@ func (b *Buffer) PutString(x, y int, str string, st Style) {
 	}
 }
 
+// PutText draws text from (x, y), clipped to maxW cells and truncated with an
+// ellipsis when it does not fit, and returns the number of cells written.
+func (b *Buffer) PutText(x, y, maxW int, text string, st Style) int {
+	if maxW <= 0 || text == "" {
+		return 0
+	}
+	w := TextWidth(text)
+	out := text
+	if w > maxW {
+		out = TruncateText(text, maxW, "…")
+		w = TextWidth(out)
+	}
+	if out == "" {
+		return 0
+	}
+	b.PutString(x, y, out, st)
+	return w
+}
+
 // FillRect paints every cell in r with c.
 func (b *Buffer) FillRect(r Rect, c Cell) {
 	for y := r.Y; y < r.Y+r.Height; y++ {

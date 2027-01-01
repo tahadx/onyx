@@ -111,7 +111,10 @@
 // paints a modal layer that blocks key and pointer input below it, traps Tab, and
 // restores the previous focus when it closes; its owner must be a comparable
 // pointer. Scroll reveals a newly focused descendant and reports
-// ContentHeight, VisibleHeight, and MaxOffset for scrollbars.
+// ContentHeight, VisibleHeight, and MaxOffset for scrollbars. Scroll can also
+// be Focusable for keyboard scrolling and draw a Scrollbar in its last column.
+// Buffer.PutText draws clipped text with an ellipsis; WrapText word-wraps
+// plain text by cell width.
 //
 // Text editing is grapheme aware with soft wrap, selection, clipboard
 // copy/cut, undo/redo, and atomic paste. Input supports masking and Changed.

@@ -95,7 +95,7 @@ click activates a button, and `q` quits.
 - **Display and charts:** `Progress`, `Spinner`, `Sparkline`, `Chart`,
   `BarChart`, `Canvas`, `Image` (`Image` and `Buffer.DrawImage` queue Kitty
   graphics where supported and always paint a truecolor half-block fallback)
-- **Structure:** `Block` (surfaces, borders, padding, titles), `Scroll`, `Column`, `Row`, `Space`
+- **Structure:** `Block` (surfaces, borders, padding, titles), `Scroll` (wheel, optional keyboard focus and scrollbar), `Column`, `Row`, `Space`
 
 Every interactive widget has `Focused()`, `Disabled`, and `Changed`,
 `Activated`, or `Submitted` as appropriate. Widgets that edit or select keep

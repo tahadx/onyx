@@ -4,6 +4,16 @@ import "strings"
 
 // TextWidth returns the number of terminal cells s occupies on a single line.
 func TextWidth(s string) int {
+	ascii := true
+	for i := 0; i < len(s); i++ {
+		if s[i] < 0x20 || s[i] >= 0x7f {
+			ascii = false
+			break
+		}
+	}
+	if ascii {
+		return len(s)
+	}
 	width := 0
 	for len(s) > 0 {
 		size, w := nextGrapheme(s)
@@ -79,4 +89,68 @@ func clustersWidth(clusters []string) int {
 		w += TextWidth(c)
 	}
 	return w
+}
+
+// WrapText word-wraps plain text to width cells, preserving explicit lines.
+// Words longer than width are hard-broken across lines.
+func WrapText(s string, width int) []string {
+	if width <= 0 {
+		return nil
+	}
+	var out []string
+	for _, para := range strings.Split(s, "\n") {
+		words := strings.Fields(para)
+		if len(words) == 0 {
+			out = append(out, "")
+			continue
+		}
+		cur := ""
+		curW := 0
+		for _, w := range words {
+			ww := TextWidth(w)
+			if curW > 0 && curW+1+ww > width {
+				out = append(out, cur)
+				cur, curW = "", 0
+			}
+			if ww > width {
+				for ww > width {
+					piece := TruncateText(w, width, "")
+					if piece == "" {
+						break
+					}
+					if curW > 0 {
+						out = append(out, cur)
+						cur, curW = "", 0
+					}
+					out = append(out, piece)
+					used := TextWidth(piece)
+					for used < len(w) {
+						rest := w[used:]
+						piece = TruncateText(rest, width, "")
+						if piece == "" {
+							break
+						}
+						out = append(out, piece)
+						used += len(piece)
+					}
+					w = ""
+					break
+				}
+				continue
+			}
+			if curW == 0 {
+				cur, curW = w, ww
+			} else {
+				cur += " " + w
+				curW += 1 + ww
+			}
+		}
+		if curW > 0 || cur != "" {
+			out = append(out, cur)
+		}
+	}
+	if len(out) == 0 {
+		out = []string{""}
+	}
+	return out
 }

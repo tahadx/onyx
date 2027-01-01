@@ -133,3 +133,79 @@ func TestScrollClippedChildIsNotClickableOutsideViewport(t *testing.T) {
 		t.Fatal("footer did not take focus")
 	}
 }
+
+func TestScrollKeyboardAndFocus(t *testing.T) {
+	f := NewTestFrame(10, 3)
+	content := Column{Children: []Widget{
+		Text{Text: "a"}, Text{Text: "b"}, Text{Text: "c"}, Text{Text: "d"}, Text{Text: "e"},
+	}}
+	s := Scroll{Child: content, Focusable: true}
+	draw := func() { f.Draw(func(fr *Frame) { s.Draw(fr, Rect{X: 0, Y: 0, Width: 10, Height: 3}) }) }
+	draw()
+	if !s.Focused() {
+		t.Fatal("focusable scroll should claim focus")
+	}
+	f.Press(KeyDown)
+	draw()
+	if s.Offset() != 1 {
+		t.Fatalf("offset after KeyDown = %d, want 1", s.Offset())
+	}
+	f.Press('j')
+	draw()
+	if s.Offset() != 2 {
+		t.Fatalf("offset after j = %d, want 2", s.Offset())
+	}
+	f.Press(KeyEnd)
+	draw()
+	if s.Offset() != s.MaxOffset() {
+		t.Fatalf("offset after End = %d, want %d", s.Offset(), s.MaxOffset())
+	}
+	if got := f.Text(); !strings.Contains(got, "e") {
+		t.Fatalf("bottom text missing:\n%s", got)
+	}
+	f.Press(KeyHome)
+	draw()
+	if s.Offset() != 0 {
+		t.Fatalf("offset after Home = %d, want 0", s.Offset())
+	}
+
+	plain := Scroll{Child: content}
+	f.Press(KeyDown)
+	f.Draw(func(fr *Frame) { plain.Draw(fr, Rect{X: 0, Y: 0, Width: 10, Height: 3}) })
+	if plain.Offset() != 0 || plain.Focused() {
+		t.Fatalf("non-focusable scroll moved: offset=%d focused=%v", plain.Offset(), plain.Focused())
+	}
+}
+
+func TestScrollbarDrawsAndReservesColumn(t *testing.T) {
+	f := NewTestFrame(14, 4)
+	content := Column{Children: []Widget{
+		Text{Text: "row-0"}, Text{Text: "row-1"}, Text{Text: "row-2"},
+		Text{Text: "row-3"}, Text{Text: "row-4"}, Text{Text: "row-5"},
+	}}
+	s := Scroll{Child: content, Scrollbar: true, Focusable: true}
+	f.Draw(func(fr *Frame) { s.Draw(fr, Rect{X: 0, Y: 0, Width: 14, Height: 4}) })
+	if s.MaxOffset() == 0 {
+		t.Fatalf("content should scroll: max=%d", s.MaxOffset())
+	}
+	full := strings.Split(f.Text(), "\n")
+	for i, ln := range full {
+		if strings.TrimRight(ln, " ") == "row-"+string(rune('0'+i)) {
+			t.Fatalf("row %d did not reserve scrollbar column: %q", i, ln)
+		}
+	}
+	bar := false
+	for _, sym := range []string{"│", "█", "▐", "▁", "▂", "▃", "▄", "▅", "▆", "▇"} {
+		if strings.Contains(f.Text(), sym) {
+			bar = true
+			break
+		}
+	}
+	if !bar {
+		t.Fatalf("scrollbar not drawn:\n%s", f.Text())
+	}
+	// Short content still fits within the narrower content column.
+	if got := f.Line(0); len([]rune(got)) > 14 {
+		t.Fatalf("line wider than viewport: %q", got)
+	}
+}

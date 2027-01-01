@@ -49,6 +49,7 @@ f.Rect()             // full-screen Rect (for custom drawing/Dialog placement)
 f.Theme()            // active Theme
 f.SetTheme(theme)    // replace the theme for this and following frames (live theme changes)
 f.Buffer()           // low-level cell drawing escape hatch (grapheme aware)
+buf.PutText(x, y, maxW, text, style) // clipped draw with ellipsis; returns cells written
 buf.PushBackground(bg) / PopBackground() // inherit a background in custom drawing
 f.Keys()             // unconsumed keys: 'q', ' ' or Key constants
 f.ConsumeKey(k)      // widgets mark handled keys
@@ -123,10 +124,13 @@ if a.tree.Changed()    { ... }
   `SelectedID`, `SelectedText`, `SelectedNode`, `Changed`, `Activated`,
   `Focused`, `Expand`, `Collapse`, `Toggle`; `TreeNode{ID, Text, Style, Children}`.
   Hierarchical navigation with expand/collapse, click, wheel, selection IDs.
-- `Scroll`: `Child Widget`, `Disabled bool`; `Offset`, `SetOffset`,
-  `ContentHeight`, `VisibleHeight`, `MaxOffset`. Clips a naturally sized child
-  to a vertical viewport, clamps the offset, scrolls with the wheel while
-  hovered, and reveals a newly focused descendant. Metrics support scrollbars.
+- `Scroll`: `Child Widget`, `Disabled`, `Focusable`, `Scrollbar`; `Offset`, `SetOffset`,
+  `ContentHeight`, `VisibleHeight`, `MaxOffset`, `Focused`. Clips a naturally
+  sized child to a vertical viewport, clamps the offset, scrolls with the wheel
+  while hovered, and reveals a newly focused descendant. `Focusable` claims
+  focus and adds keyboard scrolling (j/k, arrows, PageUp/PageDown, Ctrl+d/u,
+  Home/End). `Scrollbar` reserves the last column for a position bar on
+  viewports at least 12 columns wide and 2 rows tall.
 - `Text`: `Text`, `Spans []Span`, `Wrap`, `Align`, `Style`; `Span{Text, Style}` renders inline styled runs that wrap and align together
 - `Block`: `Title`, `Border`, `Padding`, `PaddingX`, `PaddingY`, `BorderStyle`, `TitleAlign`, `TitleStyle`, `Child`, `Style`; border styles `BorderSingle`, `BorderRounded`, `BorderDouble`, `BorderHeavy`, `BorderASCII`. `Style.BG` fills an opaque surface and propagates the background to the border and child tree.
 - `Column`/`Row`: `Gap`, `Children []Widget`
@@ -301,6 +305,9 @@ terminal. Any other writer is plain. `NO_COLOR`, `TERM=dumb`, and
 `CLICOLOR=0` disable color. `FORCE_COLOR` or `CLICOLOR_FORCE` (not `0`)
 forces color, including for non-file writers. `NO_COLOR` wins.
 
+Text helpers: `TextWidth(s)`, `TruncateText(s, width, tail)`,
+`WrapText(s, width)` (word wrap preserving explicit lines, hard-breaking long
+words).
 String layout, visible width ignoring ANSI: `JoinHorizontal(gap, blocks...)`,
 `JoinVertical(gap, blocks...)`, `Pad(text, n)`, `SetWidth(text, width, align)`,
 `Place(width, height, hAlign, vAlign, text)`, `Enclose(text, title, border)`.

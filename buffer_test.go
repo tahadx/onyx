@@ -35,3 +35,17 @@ func TestBufferFillAndAdaptive(t *testing.T) {
 		t.Errorf("FillRect wrong")
 	}
 }
+
+func TestPutTextClipsWithEllipsis(t *testing.T) {
+	f := NewTestFrame(8, 1)
+	f.Draw(func(fr *Frame) {
+		buf := fr.Buffer()
+		if n := buf.PutText(0, 0, 4, "abcdef", Style{}); n != 4 {
+			t.Errorf("PutText returned %d, want 4", n)
+		}
+		buf.PutString(5, 0, "Z", Style{})
+	})
+	if got := f.Line(0); got != "abc… Z" {
+		t.Fatalf("line = %q, want %q", got, "abc… Z")
+	}
+}
